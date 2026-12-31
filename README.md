@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PencatatanWiFi — ISP Billing Simple
 
-## Getting Started
+Aplikasi pencatatan bisnis internet untuk **RT/RW Net & ISP lokal** skala kecil-menengah: pencatatan pelanggan, penagihan bulanan, dan laporan keuangan dalam satu dashboard — dengan fokus *simpel inputan* (administrasi < 10 detik per transaksi).
 
-First, run the development server:
+Spesifikasi lengkap: [`docs/prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing_isp.md`](docs/prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing_isp.md) · Riset kompetitor: [`docs/komparasi_layanan.md`](docs/komparasi_layanan.md)
+
+## ✨ Fitur (sesuai PRD v1.1)
+
+- **Dashboard KPI** — pelanggan aktif, tagihan tertunda, pendapatan bulan ini (+ % terkumpul vs target), laba bersih, grafik tren pendapatan 6 bulan (Chart.js), log aktivitas terbaru.
+- **Manajemen Pelanggan** — form modal 5 kolom: nama, WhatsApp (otomatis dinormalisasi ke `628xxx`), paket & harga, IP/PPPoE, jatuh tempo (1–28, default tanggal daftar). Dukungan status layanan & **opsi Add-on**.
+- **Kasir 1-Klik** — live search (min. 3 huruf: nama/IP/WA), tombol **[Bayar Lunas]**, lalu struk otomatis via `wa.me` (semi-otomatis, tanpa biaya API).
+- **Laporan Keuangan Bulanan** — filter bulan/status, rasio kolektibilitas, ekspor **CSV** & **cetak PDF**.
+- **Keuangan (cash flow manual)** — pemasukan non-tagihan (instalasi, add-on, denda) & pengeluaran operasional (bandwidth, listrik, gaji, dll) dengan kategori terkunci.
+- **Autentikasi** — login JWT (cookie httpOnly), middleware proteksi route, peran `admin` & `kasir`.
+
+## 🛠️ Tech Stack
+
+| Layer | Teknologi |
+|---|---|
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 |
+| Database | PostgreSQL via [Prisma ORM](https://prisma.io) (5 tabel: `packages`, `customers`, `invoices`, `transactions`, `users`) |
+| UI | Bootstrap 5 + FontAwesome + design system `pw-*` (lihat `docs/` PRD §4) |
+| Grafik | Chart.js (react-chartjs-2) |
+| Auth | jose (JWT) + bcryptjs |
+
+## 🚀 Menjalankan
 
 ```bash
+# 1. Install dependensi
+npm install
+
+# 2. Konfigurasi database (salin .env.example → .env, sesuaikan DATABASE_URL)
+#    contoh lokal: postgresql://USER:PASS@localhost:5432/pencatatanwifi
+
+# 3. Terapkan migrasi + seed data contoh
+npm run db:deploy
+npm run db:seed
+
+# 4. Jalankan
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000` — login default hasil seed:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> **Email:** `admin@pencatatanwifi.local` · **Password:** `admin123`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Script lain: `npm run lint`, `npm run build`, `npm run start`.
 
-## Learn More
+## 🗺️ Roadmap
 
-To learn more about Next.js, take a look at the following resources:
+- **v1.1** — isolir/restore pelanggan otomatis via API RouterOS Mikrotik + metrik jaringan real-time (Tx/Rx, CPU, RAM, uptime); bot WhatsApp (reminder jatuh tempo & kuitansi otomatis).
+- **v2.0** — pembayaran online (QRIS dinamis / Virtual Account).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📁 Struktur
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+docs/                  PRD v1.1 + komparasi layanan (Mikhmon, RWNet.id, Bilingku, Splynx)
+prisma/                schema.prisma, migrasi, seed
+src/app/(app)/         dashboard, pelanggan, paket, kasir, keuangan, laporan
+src/components/        Layout (sidebar), Modal, RevenueChart
+src/lib/               auth (JWT), prisma, format, categories
+```
