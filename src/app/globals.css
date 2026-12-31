@@ -303,8 +303,9 @@ h1, h2, h3, h4, h5, h6,
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
-  z-index: 1050;
-  backdrop-filter: blur(2px);
+  /* Di bawah sidebar (100) & tombol menu (1300) agar panel kiri tidak ikut
+     gelap/buram; tanpa backdrop-filter untuk menghindari bug compositing di HP. */
+  z-index: 50;
 }
 
 section { margin-bottom: 2rem; }
