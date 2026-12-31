@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { requireAuth, getCurrentUser } from "@/lib/auth";
+import { toPeriod } from "@/lib/format";
 
 export type CustomerRow = {
   id: number;
@@ -21,6 +22,7 @@ export type InvoiceRow = {
   customerId: number;
   customerName: string;
   customerWhatsapp: string | null;
+  customerIp: string | null;
   billingPeriod: string;
   amount: number;
   status: string;
@@ -41,8 +43,9 @@ export async function getDashboardStats() {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const period = `${y}-${m}`;
+  const { start, end } = monthRange(period);
 
-  const [totalCustomers, activeCustomers, unpaidInvoices, revenueThisMonth] =
+  const [totalCustomers, activeCustomers, unpaidInvoices, revenueThisMonth, expenses] =
     await Promise.all([
       prisma.customer.count(),
       prisma.customer.count({ where: { status: "active" } }),
@@ -55,10 +58,15 @@ export async function getDashboardStats() {
         where: { billingPeriod: period, status: "paid" },
         _sum: { amount: true },
       }),
+      prisma.transaction.aggregate({
+        where: { type: "expense", transactionDate: { gte: start, lt: end } },
+        _sum: { amount: true },
+      }),
     ]);
 
   const potential = Number(unpaidInvoices._sum.amount ?? 0);
   const revenue = Number(revenueThisMonth._sum.amount ?? 0);
+  const expense = Number(expenses._sum.amount ?? 0);
 
   return {
     totalCustomers,
@@ -66,6 +74,8 @@ export async function getDashboardStats() {
     unpaidCount: unpaidInvoices._count ?? 0,
     unpaidPotential: potential,
     revenueThisMonth: revenue,
+    expensesThisMonth: expense,
+    netThisMonth: revenue - expense,
   };
 }
 
@@ -142,7 +152,87 @@ export async function listCustomers(): Promise<CustomerRow[]> {
 }
 
 export async function listPackages() {
-  return prisma.package.findMany({ orderBy: { packageName: "asc" } });
+  const rows = await prisma.package.findMany({ orderBy: { packageName: "asc" } });
+  // Decimal → number supaya aman diserialisasi ke komponen client.
+  return rows.map((r) => ({ ...r, price: Number(r.price) }));
+}
+
+/* ---------- Paket Internet ---------- */
+
+export type PackageRow = {
+  id: number;
+  packageName: string;
+  bandwidth: string;
+  price: number;
+  customerCount: number;
+};
+
+export type PackageInput = {
+  packageName: string;
+  bandwidth: string;
+  price: number;
+};
+
+export async function listPackagesWithCount(): Promise<PackageRow[]> {
+  const rows = await prisma.package.findMany({
+    orderBy: { packageName: "asc" },
+    include: { _count: { select: { customers: true } } },
+  });
+
+  return rows.map((r) => ({
+    id: r.id,
+    packageName: r.packageName,
+    bandwidth: r.bandwidth,
+    price: Number(r.price),
+    customerCount: r._count.customers,
+  }));
+}
+
+export async function createPackage(data: PackageInput) {
+  await requireAuth();
+  return prisma.package.create({
+    data: {
+      packageName: data.packageName.trim(),
+      bandwidth: data.bandwidth.trim(),
+      price: data.price,
+    },
+  });
+}
+
+export async function updatePackage(id: number, data: PackageInput) {
+  await requireAuth();
+  return prisma.package.update({
+    where: { id },
+    data: {
+      packageName: data.packageName.trim(),
+      bandwidth: data.bandwidth.trim(),
+      price: data.price,
+    },
+  });
+}
+
+/**
+ * Hapus paket. Ditolak jika masih dipakai pelanggan, supaya data pelanggan
+ * dan tagihan lama tidak ikut rusak.
+ *
+ * Mengembalikan objek hasil (bukan melempar error) agar pesan tetap sampai
+ * ke browser saat produksi.
+ */
+export async function deletePackage(
+  id: number
+): Promise<{ ok: boolean; message?: string }> {
+  await requireAuth();
+
+  const usedBy = await prisma.customer.count({ where: { packageId: id } });
+  if (usedBy > 0) {
+    return {
+      ok: false,
+      message: `Paket tidak bisa dihapus: masih dipakai ${usedBy} pelanggan.`,
+    };
+  }
+
+  await prisma.package.delete({ where: { id } });
+  return { ok: true };
 }
 
 export async function createCustomer(data: {
@@ -229,6 +319,7 @@ export async function listInvoices(filters: {
     customerId: r.customerId,
     customerName: r.customer.name,
     customerWhatsapp: r.customer.whatsapp,
+    customerIp: r.customer.ipAddress,
     billingPeriod: r.billingPeriod,
     amount: Number(r.amount),
     status: r.status,
@@ -329,4 +420,174 @@ export async function listPeriods() {
 
 export async function getAuthUser() {
   return getCurrentUser();
+}
+
+/* ---------- Keuangan (pemasukan manual & pengeluaran) ---------- */
+
+export type TransactionRow = {
+  id: number;
+  type: string;
+  category: string;
+  description: string;
+  amount: number;
+  transactionDate: Date;
+};
+
+export type TransactionInput = {
+  type: string;
+  category: string;
+  description: string;
+  amount: number;
+  transactionDate: string; // format YYYY-MM-DD
+};
+
+/** Awal & akhir (eksklusif) sebuah bulan "YYYY-MM" dalam waktu lokal. */
+function monthRange(month: string) {
+  const [year, monthIndex] = month.split("-").map(Number);
+  return {
+    start: new Date(year, monthIndex - 1, 1),
+    end: new Date(year, monthIndex, 1),
+  };
+}
+
+/** "2026-11-13" → Date 13 Nov 2026 (tanpa pergeseran zona waktu). */
+function parseDateOnly(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** Validasi input transaksi sebelum menyentuh database. */
+function validateTransaction(data: TransactionInput) {
+  if (data.type !== "income" && data.type !== "expense") {
+    throw new Error("Jenis transaksi tidak dikenal.");
+  }
+  if (!data.category.trim()) {
+    throw new Error("Kategori wajib diisi.");
+  }
+  if (!Number.isFinite(data.amount) || data.amount <= 0) {
+    throw new Error("Nominal harus lebih dari 0.");
+  }
+  if (!data.transactionDate) {
+    throw new Error("Tanggal transaksi wajib diisi.");
+  }
+}
+
+export async function listTransactions(month: string): Promise<TransactionRow[]> {
+  const { start, end } = monthRange(month);
+
+  const rows = await prisma.transaction.findMany({
+    where: { transactionDate: { gte: start, lt: end } },
+    orderBy: [{ transactionDate: "desc" }, { id: "desc" }],
+  });
+
+  return rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    category: r.category,
+    description: r.description,
+    amount: Number(r.amount),
+    transactionDate: r.transactionDate,
+  }));
+}
+
+export async function createTransaction(data: TransactionInput) {
+  await requireAuth();
+  validateTransaction(data);
+
+  return prisma.transaction.create({
+    data: {
+      type: data.type,
+      category: data.category.trim(),
+      description: data.description.trim(),
+      amount: data.amount,
+      transactionDate: parseDateOnly(data.transactionDate),
+    },
+  });
+}
+
+export async function updateTransaction(id: number, data: TransactionInput) {
+  await requireAuth();
+  validateTransaction(data);
+
+  return prisma.transaction.update({
+    where: { id },
+    data: {
+      type: data.type,
+      category: data.category.trim(),
+      description: data.description.trim(),
+      amount: data.amount,
+      transactionDate: parseDateOnly(data.transactionDate),
+    },
+  });
+}
+
+export async function deleteTransaction(id: number) {
+  await requireAuth();
+  return prisma.transaction.delete({ where: { id } });
+}
+
+/**
+ * Ringkasan uang masuk & keluar satu bulan.
+ *
+ * Basis "kas": invoice dihitung pada bulan `paidAt` (saat uang benar-benar
+ * diterima), bukan bulan tagihannya. Transaksi manual dihitung pada
+ * `transactionDate`.
+ */
+export async function getFinanceSummary(month: string) {
+  const { start, end } = monthRange(month);
+
+  const [invoiceIncome, manualIncome, expense] = await Promise.all([
+    prisma.invoice.aggregate({
+      where: { status: "paid", paidAt: { gte: start, lt: end } },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.transaction.aggregate({
+      where: { type: "income", transactionDate: { gte: start, lt: end } },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.transaction.aggregate({
+      where: { type: "expense", transactionDate: { gte: start, lt: end } },
+      _sum: { amount: true },
+      _count: true,
+    }),
+  ]);
+
+  const fromInvoices = Number(invoiceIncome._sum.amount ?? 0);
+  const fromManual = Number(manualIncome._sum.amount ?? 0);
+  const totalExpense = Number(expense._sum.amount ?? 0);
+
+  return {
+    month,
+    invoiceIncome: fromInvoices,
+    invoiceCount: invoiceIncome._count ?? 0,
+    manualIncome: fromManual,
+    totalIncome: fromInvoices + fromManual,
+    expense: totalExpense,
+    expenseCount: expense._count ?? 0,
+    net: fromInvoices + fromManual - totalExpense,
+  };
+}
+
+/** Daftar bulan yang punya data keuangan, untuk pilihan filter. */
+export async function listFinanceMonths(): Promise<string[]> {
+  const [invoices, transactions] = await Promise.all([
+    prisma.invoice.findMany({
+      where: { status: "paid", paidAt: { not: null } },
+      select: { paidAt: true },
+    }),
+    prisma.transaction.findMany({ select: { transactionDate: true } }),
+  ]);
+
+  const months = new Set<string>([currentPeriod()]);
+
+  for (const inv of invoices) {
+    if (inv.paidAt) months.add(toPeriod(inv.paidAt));
+  }
+  for (const trx of transactions) {
+    months.add(toPeriod(trx.transactionDate));
+  }
+
+  return [...months].sort().reverse();
 }

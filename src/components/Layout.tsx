@@ -8,7 +8,9 @@ import { getAuthUser } from "@/app/(app)/actions";
 const nav = [
   { href: "/", label: "Dashboard", icon: "fa-home" },
   { href: "/customers", label: "Pelanggan", icon: "fa-users" },
+  { href: "/packages", label: "Paket Internet", icon: "fa-box" },
   { href: "/billing", label: "Kasir / Tagihan", icon: "fa-file-invoice-dollar" },
+  { href: "/finance", label: "Keuangan", icon: "fa-wallet" },
   { href: "/reports", label: "Laporan Keuangan", icon: "fa-chart-pie" },
 ];
 
@@ -47,8 +49,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div
+        className="d-flex justify-content-center align-items-center"
+        style={{ minHeight: "100vh", background: "var(--pw-bg)" }}
+      >
+        <div
+          className="spinner-border text-primary"
+          role="status"
+          aria-label="Memuat aplikasi"
+        ></div>
       </div>
     );
   }
@@ -93,7 +102,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="pw-sidebar-footer d-flex flex-column p-3 border-top">
           {user && (
             <>
-              <div className="fw-bold text-sm">{user.name}</div>
+              <div className="fw-bold small">{user.name}</div>
               <div className="text-muted small">{user.role}</div>
               <button
                 onClick={handleLogout}
@@ -103,7 +112,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </button>
             </>
           )}
-          <div className="fw-bold text-xs mt-2">v1.0 MVP</div>
+          <div className="fw-bold text-xs mt-2">v1.1 MVP</div>
           <div className="text-muted text-xs">ISP Billing Simple</div>
         </div>
       </aside>

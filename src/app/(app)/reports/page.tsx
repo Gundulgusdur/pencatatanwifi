@@ -1,15 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 // Rendered at request time (needs live DB at runtime; skipped during build).
 export const dynamic = "force-dynamic";
 import {
   listInvoices,
+  listTransactions,
   getKolektibilitas,
+  getFinanceSummary,
   listPeriods,
   type InvoiceRow,
+  type TransactionRow,
 } from "../actions";
+import { formatRupiah, formatRupiahWithPrefix } from "@/lib/format";
 
 export default function ReportsPage() {
   const [periods, setPeriods] = useState<string[]>([]);
@@ -24,50 +28,83 @@ export default function ReportsPage() {
     paidAmount: number;
     ratio: number;
   } | null>(null);
+  const [finance, setFinance] = useState<Awaited<
+    ReturnType<typeof getFinanceSummary>
+  > | null>(null);
+  const [expenses, setExpenses] = useState<TransactionRow[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // Saat pertama dibuka: ambil daftar periode, pilih yang terbaru.
   useEffect(() => {
-    listPeriods().then(setPeriods);
+    listPeriods().then((list) => {
+      setPeriods(list);
+      if (list.length > 0) setPeriod((prev) => prev || list[0]);
+    });
   }, []);
 
-  useEffect(() => {
-    if (!period && periods.length) setPeriod(periods[0]);
-  }, [periods]);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!period) return;
     setLoading(true);
     try {
-      const [data, k] = await Promise.all([
+      const [data, k, f, trx] = await Promise.all([
         listInvoices({ period, status: status === "all" ? undefined : status }),
         getKolektibilitas(period),
+        getFinanceSummary(period),
+        listTransactions(period),
       ]);
       setInvoices(data);
       setKolo(k);
+      setFinance(f);
+      setExpenses(trx.filter((t) => t.type === "expense"));
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    load();
   }, [period, status]);
 
-  const fmt = (v: number) => Number(v).toLocaleString("id-ID");
+  // (Dijadwalkan via microtask agar setState tidak sinkron di body effect.)
+  useEffect(() => {
+    void Promise.resolve().then(() => load());
+  }, [load]);
+
+  const fmt = formatRupiah;
 
   const exportCSV = () => {
-    const headers = ["Tanggal", "Pelanggan", "Periode", "Nominal", "Status"];
-    const rows = invoices.map((inv) => [
-      inv.paidAt ? new Date(inv.paidAt).toLocaleString("id-ID") : "-",
-      inv.customerName,
-      inv.billingPeriod,
-      inv.amount,
-      inv.status,
-    ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const quote = (value: unknown) => `"${String(value).replace(/"/g, '""')}"`;
+    const toRow = (cells: unknown[]) => cells.map(quote).join(",");
+
+    const lines = [
+      toRow(["REKAP TAGIHAN"]),
+      toRow(["Tanggal", "Pelanggan", "Periode", "Nominal", "Status"]),
+      ...invoices.map((inv) =>
+        toRow([
+          inv.paidAt ? new Date(inv.paidAt).toLocaleString("id-ID") : "-",
+          inv.customerName,
+          inv.billingPeriod,
+          inv.amount,
+          inv.status,
+        ])
+      ),
+      "",
+      toRow(["PENGELUARAN"]),
+      toRow(["Tanggal", "Kategori", "Keterangan", "Nominal"]),
+      ...expenses.map((trx) =>
+        toRow([
+          new Date(trx.transactionDate).toLocaleDateString("id-ID"),
+          trx.category,
+          trx.description || "-",
+          trx.amount,
+        ])
+      ),
+      "",
+      toRow(["RINGKASAN"]),
+      toRow(["Pemasukan", finance?.totalIncome ?? 0]),
+      toRow(["Pengeluaran", finance?.expense ?? 0]),
+      toRow(["Laba Bersih", finance?.net ?? 0]),
+    ];
+
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -133,19 +170,72 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* Kolektibilitas */}
-      {kolo && (
-        <div className="pw-kpi mb-4" style={{ display: "inline-block", width: "auto", maxWidth: "340px" }}>
-          <div className="pw-kpi-label">Rasio Kolektibilitas — {kolo.period}</div>
-          <div className="pw-kpi-value" style={{ fontSize: "1.75rem" }}>
-            {kolo.ratio}%
+      {/* Kolektibilitas + Ringkasan Keuangan */}
+      <div className="row g-3 mb-4">
+        {kolo && (
+          <div className="col-lg-4">
+            <div className="pw-kpi h-100">
+              <div className="pw-kpi-label">
+                Rasio Kolektibilitas — {kolo.period}
+              </div>
+              <div className="pw-kpi-value" style={{ fontSize: "1.75rem" }}>
+                {kolo.ratio}%
+              </div>
+              <div className="pw-kpi-delta">
+                {kolo.paidCount} / {kolo.totalCount} tagihan lunas ·
+                Rp {fmt(kolo.paidAmount)} / Rp {fmt(kolo.totalAmount)}
+              </div>
+            </div>
           </div>
-          <div className="pw-kpi-delta">
-            {kolo.paidCount} / {kolo.totalCount} tagihan lunas ·
-            Rp {fmt(kolo.paidAmount)} / Rp {fmt(kolo.totalAmount)}
+        )}
+
+        {finance && (
+          <div className="col-lg-8">
+            <div className="pw-card h-100">
+              <div className="pw-card-header">
+                <h5 className="mb-0">
+                  <i className="fas fa-wallet me-2 text-primary"></i>
+                  Ringkasan Keuangan — {finance.month}
+                </h5>
+              </div>
+              <div className="pw-card-body">
+                <div className="row g-3">
+                  <div className="col-md-4">
+                    <div className="text-muted small">Pemasukan</div>
+                    <div className="fw-bold">
+                      {formatRupiahWithPrefix(finance.totalIncome)}
+                    </div>
+                    <div className="text-muted small">
+                      Tagihan {formatRupiah(finance.invoiceIncome)} · manual{" "}
+                      {formatRupiah(finance.manualIncome)}
+                    </div>
+                  </div>
+                  <div className="col-md-4">
+                    <div className="text-muted small">Pengeluaran</div>
+                    <div className="fw-bold text-danger">
+                      {formatRupiahWithPrefix(finance.expense)}
+                    </div>
+                    <div className="text-muted small">
+                      {finance.expenseCount} transaksi
+                    </div>
+                  </div>
+                  <div className="col-md-4">
+                    <div className="text-muted small">Laba Bersih</div>
+                    <div
+                      className={`fw-bold ${
+                        finance.net < 0 ? "text-danger" : "text-success"
+                      }`}
+                    >
+                      {formatRupiahWithPrefix(finance.net)}
+                    </div>
+                    <div className="text-muted small">Pemasukan − pengeluaran</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Tabel */}
       <div className="pw-card">

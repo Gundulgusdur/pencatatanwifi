@@ -6,7 +6,7 @@
  * Alur:
  * 1. Saat dibuka → ambil daftar periode tagihan, pilih periode terbaru.
  * 2. Saat periode berubah → muat tagihan belum bayar periode tersebut.
- * 3. Ketik di kotak cari → filter tagihan berdasarkan nama / WhatsApp / periode.
+ * 3. Ketik di kotak cari (min. 3 huruf) → filter tagihan berdasarkan nama / IP / WhatsApp / periode.
  * 4. Klik "Bayar Lunas" → server action menandai lunas + membuat link struk WA.
  * 5. Link struk muncul di modal → klik "Buka WhatsApp".
  * 6. "Generate Tagihan Bulanan" → buat tagihan untuk semua pelanggan aktif.
@@ -63,20 +63,24 @@ export default function BillingPage() {
   }, []);
 
   // Setiap periode berubah → muat ulang tagihan.
+  // (Dijadwalkan via microtask agar setState tidak sinkron di body effect.)
   useEffect(() => {
-    loadInvoices(period);
+    void Promise.resolve().then(() => loadInvoices(period));
   }, [period, loadInvoices]);
 
-  // Filter di sisi client (instan saat mengetik).
-  const visibleInvoices = invoices.filter((inv) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      inv.customerName.toLowerCase().includes(q) ||
-      (inv.customerWhatsapp ?? "").includes(q) ||
-      inv.billingPeriod.includes(q)
-    );
-  });
+  // Filter di sisi client (instan saat mengetik). PRD §3.3: pencarian aktif
+  // setelah minimal 3 huruf, mencakup nama pelanggan maupun nomor IP.
+  const q = search.trim().toLowerCase();
+  const visibleInvoices =
+    q.length < 3
+      ? invoices
+      : invoices.filter(
+          (inv) =>
+            inv.customerName.toLowerCase().includes(q) ||
+            (inv.customerIp ?? "").toLowerCase().includes(q) ||
+            (inv.customerWhatsapp ?? "").includes(q) ||
+            inv.billingPeriod.includes(q)
+        );
 
   async function handleGenerate() {
     setGenerating(true);
@@ -145,11 +149,16 @@ export default function BillingPage() {
             </span>
             <input
               className="form-control"
-              placeholder="Cari nama pelanggan, WhatsApp, atau IP..."
+              placeholder="Cari nama pelanggan, IP, atau WhatsApp (min. 3 huruf)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          {search.trim().length > 0 && search.trim().length < 3 && (
+            <div className="form-text mt-2">
+              Ketik minimal 3 huruf untuk mulai memfilter.
+            </div>
+          )}
         </div>
       </div>
 

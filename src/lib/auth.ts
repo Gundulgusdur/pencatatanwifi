@@ -64,11 +64,20 @@ export async function requireAuth() {
   return user;
 }
 
+/**
+ * Cookie sesi hanya `secure` saat aplikasi diakses lewat HTTPS
+ * (mis. deploy Vercel). Di production-mode localhost (http), cookie
+ * secure akan dibuang browser sehingga sesi tidak bertahan.
+ */
+function cookieIsSecure(): boolean {
+  return (process.env.NEXT_PUBLIC_BASE_URL || "").startsWith("https");
+}
+
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
   cookieStore.set("pw_session", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: cookieIsSecure(),
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 days
@@ -79,7 +88,7 @@ export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.set("pw_session", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: cookieIsSecure(),
     sameSite: "lax",
     path: "/",
     maxAge: 0,

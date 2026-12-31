@@ -18,10 +18,12 @@ import {
   updateCustomer,
   deleteCustomer,
   listPackages,
+  createTransaction,
 } from "../actions";
 import type { CustomerRow } from "../actions";
+import { formatRupiah, normalizeWaNumber, toDateInput } from "@/lib/format";
 
-type PackageOption = { id: number; packageName: string };
+type PackageOption = { id: number; packageName: string; price: number };
 
 type FormState = {
   name: string;
@@ -30,6 +32,9 @@ type FormState = {
   packageId: string;
   dueDateDay: string;
   status: string;
+  /** Opsi centang Add-on (PRD §3.2) — dicatat sebagai pemasukan Add-on. */
+  hasAddon: boolean;
+  addonAmount: string;
 };
 
 function emptyForm(): FormState {
@@ -38,8 +43,11 @@ function emptyForm(): FormState {
     whatsapp: "",
     ipAddress: "",
     packageId: "",
-    dueDateDay: String(new Date().getDate()),
+    // PRD §3.2: default = tanggal hari pendaftaran (dipatang ke maks 28).
+    dueDateDay: String(Math.min(new Date().getDate(), 28)),
     status: "active",
+    hasAddon: false,
+    addonAmount: "",
   };
 }
 
@@ -69,8 +77,9 @@ export default function CustomersPage() {
     }
   }, []);
 
+  // (Dijadwalkan via microtask agar setState tidak sinkron di body effect.)
   useEffect(() => {
-    load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   // Buka modal untuk pelanggan baru.
@@ -90,6 +99,8 @@ export default function CustomersPage() {
       packageId: String(customer.packageId),
       dueDateDay: String(customer.dueDateDay),
       status: customer.status,
+      hasAddon: false,
+      addonAmount: "",
     });
     setModalOpen(true);
   }
@@ -101,7 +112,7 @@ export default function CustomersPage() {
     try {
       const payload = {
         name: form.name,
-        whatsapp: form.whatsapp,
+        whatsapp: normalizeWaNumber(form.whatsapp),
         ipAddress: form.ipAddress || null,
         packageId: Number(form.packageId),
         dueDateDay: Number(form.dueDateDay),
@@ -111,7 +122,19 @@ export default function CustomersPage() {
       if (isEditing) {
         await updateCustomer(editingId!, payload);
       } else {
-        await createCustomer(payload);
+        const created = await createCustomer(payload);
+        // Add-on saat pendaftaran → catat sebagai pemasukan kategori "Add-on"
+        // di modul Keuangan (PRD §3.2 + §3.5).
+        const addon = Number(form.addonAmount);
+        if (form.hasAddon && addon > 0) {
+          await createTransaction({
+            type: "income",
+            category: "Add-on",
+            description: `Add-on — ${created.name}`,
+            amount: addon,
+            transactionDate: toDateInput(),
+          });
+        }
       }
 
       setModalOpen(false);
@@ -177,7 +200,7 @@ export default function CustomersPage() {
                 ) : customers.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center text-muted py-4">
-                      Belum ada pelanggan. Klik "Tambah Pelanggan".
+                      Belum ada pelanggan. Klik &quot;Tambah Pelanggan&quot;.
                     </td>
                   </tr>
                 ) : (
@@ -270,11 +293,13 @@ export default function CustomersPage() {
                 className="form-control"
                 value={form.whatsapp}
                 onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                placeholder="628123456789"
+                placeholder="08123456789 atau 628123456789"
                 required
               />
               <div className="form-text">
-                Otomatis diformat ke 628xxx untuk kirim struk.
+                {form.whatsapp.trim()
+                  ? `Terkirim sebagai: ${normalizeWaNumber(form.whatsapp)}`
+                  : "Otomatis diformat ke 628xxx untuk kirim struk."}
               </div>
             </div>
 
@@ -289,7 +314,7 @@ export default function CustomersPage() {
                 <option value="">-- Pilih Paket --</option>
                 {packages.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.packageName}
+                    {p.packageName} — Rp {formatRupiah(p.price)}
                   </option>
                 ))}
               </select>
@@ -321,6 +346,54 @@ export default function CustomersPage() {
                 required
               />
             </div>
+
+            <div className="col-12">
+              <label className="form-label fw-medium">Status Layanan</label>
+              <select
+                className="form-select"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+              >
+                <option value="active">Aktif</option>
+                <option value="isolated">Isolir</option>
+                <option value="inactive">Nonaktif</option>
+              </select>
+            </div>
+
+            {!isEditing && (
+              <div className="col-12">
+                <div className="form-check">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id="addon-check"
+                    checked={form.hasAddon}
+                    onChange={(e) =>
+                      setForm({ ...form, hasAddon: e.target.checked })
+                    }
+                  />
+                  <label className="form-check-label" htmlFor="addon-check">
+                    Pelanggan membeli Add-on
+                  </label>
+                </div>
+                {form.hasAddon && (
+                  <input
+                    className="form-control mt-2"
+                    type="number"
+                    min="1"
+                    step="1000"
+                    value={form.addonAmount}
+                    onChange={(e) =>
+                      setForm({ ...form, addonAmount: e.target.value })
+                    }
+                    placeholder="Nominal Add-on (Rp)"
+                  />
+                )}
+                <div className="form-text">
+                  Nominal add-on dicatat di modul Keuangan (kategori Add-on).
+                </div>
+              </div>
+            )}
           </div>
         </form>
       </Modal>

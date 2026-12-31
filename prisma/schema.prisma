@@ -44,6 +44,22 @@ model Invoice {
   @@map("invoices")
 }
 
+/// Catatan keuangan manual (pemasukan di luar tagihan & pengeluaran/belanja).
+/// Pembayaran tagihan TIDAK disalin ke sini agar tidak ada pencatatan ganda;
+/// laba bersih dihitung dari invoice lunas + transaksi manual.
+model Transaction {
+  id              Int      @id @default(autoincrement())
+  type            String   @db.VarChar(10) // 'income' | 'expense'
+  category        String   @db.VarChar(50)
+  description     String   @db.VarChar(255)
+  amount          Decimal  @db.Decimal(12, 2)
+  transactionDate DateTime @db.Date @map("transaction_date")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([transactionDate])
+  @@map("transactions")
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   name      String   @db.VarChar(100)

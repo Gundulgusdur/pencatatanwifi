@@ -15,6 +15,14 @@ export default async function DashboardPage() {
   const dbBadge = system.database === "online" ? "bg-success" : "bg-danger";
   const dbWidth = system.database === "online" ? 100 : 0;
 
+  // PRD §3.1: bandingkan pendapatan dengan target/estimasi maksimal, yaitu
+  // total tagihan bulan berjalan (lunas + potensi belum bayar).
+  const totalBillable = stats.revenueThisMonth + stats.unpaidPotential;
+  const pctTerkumpul =
+    totalBillable > 0
+      ? Math.round((stats.revenueThisMonth / totalBillable) * 100)
+      : 0;
+
   return (
     <div className="space-y-3">
       <div>
@@ -26,7 +34,7 @@ export default async function DashboardPage() {
 
       {/* KPI Cards */}
       <div className="row g-3 mb-4">
-        <div className="col-md-6 col-lg-4">
+        <div className="col-md-6 col-lg-3">
           <div className="pw-kpi">
             <div className="d-flex justify-content-between align-items-start">
               <div>
@@ -35,13 +43,13 @@ export default async function DashboardPage() {
                   {stats.activeCustomers} / {stats.totalCustomers}
                 </div>
               </div>
-              <div className="pw-kpi-icon primary">
+              <div className="pw-kpi-icon danger">
                 <i className="fas fa-users"></i>
               </div>
             </div>
           </div>
         </div>
-        <div className="col-md-6 col-lg-4">
+        <div className="col-md-6 col-lg-3">
           <div className="pw-kpi">
             <div className="d-flex justify-content-between align-items-start">
               <div>
@@ -59,7 +67,7 @@ export default async function DashboardPage() {
             </div>
           </div>
         </div>
-        <div className="col-md-6 col-lg-4">
+        <div className="col-md-6 col-lg-3">
           <div className="pw-kpi">
             <div className="d-flex justify-content-between align-items-start">
               <div>
@@ -67,10 +75,44 @@ export default async function DashboardPage() {
                 <div className="pw-kpi-value">
                   Rp {stats.revenueThisMonth.toLocaleString("id-ID")}
                 </div>
-                <div className="pw-kpi-delta pos">Bersih, bulan berjalan</div>
+                <div
+                  className={`pw-kpi-delta ${
+                    stats.unpaidPotential === 0 ? "pos" : "neutral"
+                  }`}
+                >
+                  {stats.unpaidPotential === 0
+                    ? "Seluruh tagihan bulan ini lunas"
+                    : `${pctTerkumpul}% terkumpul dari Rp ${totalBillable.toLocaleString(
+                        "id-ID"
+                      )} tagihan bulan ini`}
+                </div>
               </div>
-              <div className="pw-kpi-icon success">
+              <div className="pw-kpi-icon teal">
                 <i className="fas fa-wallet"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="col-md-6 col-lg-3">
+          <div className="pw-kpi">
+            <div className="d-flex justify-content-between align-items-start">
+              <div>
+                <div className="pw-kpi-label">Laba Bersih Bulan Ini</div>
+                <div
+                  className="pw-kpi-value"
+                  style={{
+                    color:
+                      stats.netThisMonth < 0 ? "var(--pw-danger)" : undefined,
+                  }}
+                >
+                  Rp {stats.netThisMonth.toLocaleString("id-ID")}
+                </div>
+                <div className="pw-kpi-delta">
+                  Pengeluaran Rp {stats.expensesThisMonth.toLocaleString("id-ID")}
+                </div>
+              </div>
+              <div className="pw-kpi-icon primary">
+                <i className="fas fa-scale-balanced"></i>
               </div>
             </div>
           </div>

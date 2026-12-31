@@ -1,8 +1,12 @@
 "use client";
 
+/**
+ * Halaman Login — mengikuti design system PRD §4 (pw-card, warna primary,
+ * font Inter). Login email+password; sesi JWT disimpan via cookie (lihat
+ * /api/auth/login). Route aplikasi diproteksi middleware.
+ */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -40,49 +44,72 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h2 className="text-2xl font-bold mb-6 text-center">Masuk ke Pencatatan WiFi</h2>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm">
-            {error}
+    <div className="pw-login-wrap">
+      <div className="pw-card pw-login-card">
+        <div className="pw-card-body p-4">
+          <div className="pw-login-brand mb-1">
+            <i className="fas fa-wifi"></i>
+            <span>PencatatanWiFi</span>
           </div>
-        )}
+          <p className="text-center text-muted small mb-4">
+            ISP Billing Simple — masuk untuk mengelola pelanggan &amp; tagihan
+          </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
-            <input
-              type="email"
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Password</label>
-            <input
-              type="password"
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded disabled:opacity-50 hover:bg-blue-700 transition"
-          >
-            {loading ? "Memproses..." : "Masuk"}
-          </button>
-        </form>
+          {error && (
+            <div className="alert alert-danger py-2 small" role="alert">
+              {error}
+            </div>
+          )}
 
-        <p className="mt-6 text-sm text-center text-gray-600">
-          Belum punya akun? Silakan hubungi administrator.
-        </p>
+          <form onSubmit={handleSubmit}>
+            <div className="mb-3">
+              <label className="form-label fw-medium">Email</label>
+              <input
+                type="email"
+                className="form-control"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@pencatatanwifi.local"
+                required
+              />
+            </div>
+
+            <div className="mb-3">
+              <label className="form-label fw-medium">Password</label>
+              <input
+                type="password"
+                className="form-control"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-pw-primary w-100"
+            >
+              {loading ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                  ></span>
+                  Memproses...
+                </>
+              ) : (
+                "Masuk"
+              )}
+            </button>
+          </form>
+
+          <p className="text-muted small text-center mt-4 mb-0">
+            Belum punya akun? Silakan hubungi administrator.
+          </p>
+        </div>
       </div>
     </div>
   );

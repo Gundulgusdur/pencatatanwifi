@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Public routes
@@ -14,7 +14,7 @@ export async function middleware(req: NextRequest) {
   }
 
   // Protected routes
-  const protectedRoutes = ["/", "/customers", "/billing", "/reports"];
+  const protectedRoutes = ["/", "/customers", "/packages", "/billing", "/finance", "/reports"];
   const isProtected = protectedRoutes.some((r) => pathname === r || pathname.startsWith(r + "/"));
 
   if (isProtected) {
