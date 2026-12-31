@@ -1,26 +1,41 @@
 /* ==========================================================================
-   Pencatatan WiFi — ISP Billing (PRD v1.1 design system)
-   Colours: bg #f4f6f9 | card #ffffff | accent #0d6efd
+   Pencatatan WiFi — ISP Billing (PRD v1.2 design system — gaya Saweria.co)
+   Colours: bg #fffaf0 | card #ffffff | accent #faae2b
+   Font: Comfortaa (heading) + IBM Plex Mono (body) via next/font (layout.tsx)
    ========================================================================== */
 /* @import rules must come before any style rules */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
 :root {
-  --pw-bg: #f4f6f9;
+  /* Palet mengikuti Saweria.co (saweria-yellow & friends) */
+  --pw-bg: #fffaf0; /* krem hangat */
   --pw-card: #ffffff;
-  --pw-primary: #0d6efd;
-  --pw-primary-hover: #0b5ed7;
+  --pw-primary: #faae2b; /* saweria-yellow-normal */
+  --pw-primary-hover: #b68228; /* saweria-yellow-dark */
+  --pw-primary-soft: #fac76c; /* saweria-yellow-light */
+  --pw-accent-blue: #108ee9; /* saweria-blue-normal */
   --pw-success: #198754;
   --pw-warning: #ffc107;
-  --pw-danger: #dc3545;
-  --pw-teal: #20c997;
-  --pw-text: #212529;
-  --pw-muted: #6c757d;
-  --pw-border: #dee2e6;
-  --pw-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
-  --pw-radius: 0.75rem;
+  --pw-danger: #e53e3e;
+  --pw-teal: #8bd3dd; /* saweria-green-normal */
+  --pw-text: #1a202c; /* chakra gray-800 */
+  --pw-muted: #718096; /* chakra gray-600 */
+  --pw-border: #e2e8f0; /* chakra gray-300 */
+  --pw-shadow: 0 10px 30px rgba(182, 130, 40, 0.1);
+  --pw-radius: 1rem; /* sudut membulat besar, khas Saweria */
+  --pw-font-heading: var(--font-comfortaa), "Comfortaa", sans-serif;
+  --pw-font-body: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Override variabel Bootstrap 5.3 agar komponen bawaan ikut gaya baru */
+  --bs-font-sans-serif: var(--pw-font-body);
+  --bs-body-font-family: var(--pw-font-body);
+  --bs-body-color: var(--pw-text);
+  --bs-primary: var(--pw-primary);
+  --bs-danger: var(--pw-danger);
+  --bs-link-color: var(--pw-accent-blue);
+  --bs-link-hover-color: var(--pw-accent-blue);
+  --bs-focus-ring-color: rgba(250, 174, 43, 0.35);
 }
 
 html {
@@ -30,14 +45,15 @@ html {
 body {
   background: var(--pw-bg);
   color: var(--pw-text);
-  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
-    Arial, sans-serif;
+  font-family: var(--pw-font-body);
   min-height: 100%;
 }
 
-/* ---- Typography ---- */
-h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
+/* ---- Typography: heading = Comfortaa (gaya Saweria) ---- */
+h1, h2, h3, h4, h5, h6,
+.page-title, .pw-sidebar-brand, .pw-login-brand {
+  font-family: var(--pw-font-heading);
+  font-weight: 700;
   color: var(--pw-text);
 }
 
@@ -67,9 +83,9 @@ h1, h2, h3, h4, h5, h6 {
   align-items: center;
   justify-content: center;
   border-bottom: 1px solid var(--pw-border);
-  background: var(--pw-primary);
-  color: #fff;
-  font-size: 1.25rem;
+  background: linear-gradient(135deg, var(--pw-primary-soft), var(--pw-primary));
+  color: var(--pw-text);
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.5px;
 }
@@ -96,8 +112,8 @@ h1, h2, h3, h4, h5, h6 {
 
 .pw-nav-item:hover,
 .pw-nav-item.active {
-  background: rgba(13, 110, 253, 0.08);
-  color: var(--pw-primary);
+  background: rgba(250, 174, 43, 0.16);
+  color: var(--pw-primary-hover);
   border-left-color: var(--pw-primary);
 }
 
@@ -224,12 +240,12 @@ h1, h2, h3, h4, h5, h6 {
   color: #fff;
   font-size: 1.25rem;
 }
-.pw-kpi-icon.primary { background: var(--pw-primary); }
+.pw-kpi-icon.primary { background: var(--pw-primary); color: var(--pw-text); }
 .pw-kpi-icon.warning { background: var(--pw-warning); color: var(--pw-text); }
 .pw-kpi-icon.success { background: var(--pw-success); }
 /* PRD §3.1: kartu "Pelanggan Aktif" merah/kontras, "Pendapatan" hijau tosca. */
 .pw-kpi-icon.danger { background: var(--pw-danger); }
-.pw-kpi-icon.teal { background: var(--pw-teal); }
+.pw-kpi-icon.teal { background: var(--pw-teal); color: var(--pw-text); }
 
 /* ---- Badges ---- */
 .badge-pill-custom {
@@ -239,14 +255,21 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
 }
 
-/* ---- Buttons ---- */
+/* ---- Buttons (bahasa desain Saweria: pill / radius penuh) ---- */
+.btn {
+  border-radius: 999px;
+}
 .btn-pw-primary {
   background: var(--pw-primary);
   border-color: var(--pw-primary);
+  color: var(--pw-text);
+  font-weight: 600;
 }
-.btn-pw-primary:hover {
+.btn-pw-primary:hover,
+.btn-pw-primary:focus {
   background: var(--pw-primary-hover);
   border-color: var(--pw-primary-hover);
+  color: #fff;
 }
 
 /* ---- Table ---- */
@@ -396,5 +419,5 @@ section { margin-bottom: 2rem; }
   gap: 0.5rem;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--pw-primary);
+  color: var(--pw-primary-hover);
 }

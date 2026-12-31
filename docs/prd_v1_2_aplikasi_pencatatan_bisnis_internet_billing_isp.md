@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) - Versi 1.1
+# Product Requirements Document (PRD) - Versi 1.2
 **Nama Proyek:** Aplikasi Pencatatan Bisnis Internet (ISP Billing Simple)  
-**Versi Dokumen:** 1.1 (MVP Specification — sinkron dengan implementasi)  
+**Versi Dokumen:** 1.2 (MVP Specification + Restyle Saweria.co)  
 **Fokus Utama:** Simpel Inputan & Visibilitas Laporan Bisnis Menyeluruh  
 
 ---
@@ -8,7 +8,7 @@
 ## 1. Tujuan & Latar Belakang Produk
 Pengelola bisnis internet skala kecil hingga menengah (RT/RW Net dan ISP Lokal) membutuhkan sistem pencatatan pelanggan dan penagihan yang cepat tanpa harus melewati alur menu yang berbelit-belit. 
 
-**PRD v1.1** ini menetapkan standar pengembangan produk tahap pertama (MVP) yang menggabungkan:
+**PRD ini** menetapkan standar pengembangan produk tahap pertama (MVP) yang menggabungkan:
 1. **Kecepatan Operasional (Simpel Inputan):** Memangkas waktu administrasi kasir/operator hingga di bawah 10 detik per transaksi.
 2. **Keputusan Berbasis Data (Laporan Menyeluruh):** Menyajikan *ringkasan kesehatan bisnis* (finansial dan beban infrastruktur dasar) dalam satu layar antarmuka bergaya *Admin Dashboard* modern (referensi visual: Mikhmon v4 / AdminLTE).
 
@@ -74,11 +74,13 @@ Pelengkap tagihan pelanggan — mencatat uang yang masuk/keluar di luar tagihan 
 
 ## 4. Desain Antarmuka & Pengalaman Pengguna (UI/UX Guidelines)
 * **Arsitektur Layout:** *Fixed Vertical Sidebar* di sebelah kiri dengan ikon minimalis (FontAwesome) dan area konten utama (*Main Content*) berbasis kartu (*Card-Based Layout*).
-* **Estetika & Warna (Flat Design):**
-  * Latar belakang halaman utama: Abu-abu sangat terang (`#f4f6f9`).
-  * Latar belakang kartu (*Card*): Putih bersih (`#ffffff`) dengan *border* tipis dan *drop-shadow* halus.
-  * Warna Aksen Utama: *Light Blue / Primary Blue* (`#0d6efd`).
-* **Tipografi:** Menggunakan *font* Sans-Serif modern (**Inter**, **Roboto**, atau **Segoe UI**) yang menjamin keterbacaan angka dan tabel log pada ukuran teks kecil.
+* **Referensi Visual:** **Saweria.co** — ramah, membulat, dan *playful* dengan sentuhan retro-tech.
+* **Estetika & Warna (palet Saweria):**
+  * Latar belakang halaman utama: krem hangat (`#fffaf0`).
+  * Latar belakang kartu (*Card*): putih bersih (`#ffffff`) dengan *border* tipis (`#e2e8f0`), sudut membulat besar (`1rem`), dan *drop-shadow* hangat halus.
+  * Warna Aksen Utama: kuning-ambr (`#faae2b` — *saweria-yellow*) dengan teks gelap; *hover* `#b68228`; aksen pendukung: biru `#108ee9`, tosca `#8bd3dd`, mint `#98e8c1`, merah `#e53e3e`.
+  * Tombol & badge berbentuk **pill** (radius penuh) sesuai bahasa desain Saweria.
+* **Tipografi:** **Comfortaa** (rounded & friendly) untuk heading/judul/brand, dan **IBM Plex Mono** untuk body, tabel, serta angka — menjamin keterbacaan angka dan selaras dengan referensi visual.
 * **Responsivitas:** Menggunakan sistem *grid* **Bootstrap 5** sehingga tampilan otomatis menyesuaikan saat dibuka melalui layar *smartphone* oleh pemilik bisnis.
 
 ---
@@ -155,3 +157,4 @@ Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 | :--- | :--- | :--- |
 | 1.0 | 13-11-2026 | Spesifikasi final MVP. |
 | 1.1 | 31-12-2026 | Sinkronisasi PRD dengan implementasi: klarifikasi grafik & status resource dashboard (metrik router Tx/Rx dan CPU/RAM → v1.1); tambah kolom Nominal pada log aktivitas; tambah Modul Keuangan (§3.5) & Autentikasi/Hak Akses (§3.6); skema database 3 → **5 tabel** (`transactions`, `users`) + constraint unik invoice; perbarui stack teknis (§5) dan Out of Scope (§6). |
+| 1.2 | 31-12-2026 | Restyle UI mengikuti **Saweria.co**: font Comfortaa (heading) + IBM Plex Mono (body) via next/font; palet amber `#faae2b` di atas krem `#fffaf0`; radius besar & tombol pill; teks gelap di atas amber; warna KPI/tosca & grafik disesuaikan; footer aplikasi → v1.2. |

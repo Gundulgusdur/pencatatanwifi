@@ -2,7 +2,7 @@
 
 Aplikasi pencatatan bisnis internet untuk **RT/RW Net & ISP lokal** skala kecil-menengah: pencatatan pelanggan, penagihan bulanan, dan laporan keuangan dalam satu dashboard — dengan fokus *simpel inputan* (administrasi < 10 detik per transaksi).
 
-Spesifikasi lengkap: [`docs/prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing_isp.md`](docs/prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing_isp.md) · Riset kompetitor: [`docs/komparasi_layanan.md`](docs/komparasi_layanan.md)
+Spesifikasi lengkap: [`docs/prd_v1_2_aplikasi_pencatatan_bisnis_internet_billing_isp.md`](docs/prd_v1_2_aplikasi_pencatatan_bisnis_internet_billing_isp.md) · Riset kompetitor: [`docs/komparasi_layanan.md`](docs/komparasi_layanan.md)
 
 ## ✨ Fitur (sesuai PRD v1.1)
 
@@ -19,7 +19,7 @@ Spesifikasi lengkap: [`docs/prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing
 |---|---|
 | Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 |
 | Database | PostgreSQL via [Prisma ORM](https://prisma.io) (5 tabel: `packages`, `customers`, `invoices`, `transactions`, `users`) |
-| UI | Bootstrap 5 + FontAwesome + design system `pw-*` (lihat `docs/` PRD §4) |
+| UI | Bootstrap 5 + FontAwesome + design system `pw-*` bergaya **Saweria.co** — font Comfortaa + IBM Plex Mono (PRD §4) |
 | Grafik | Chart.js (react-chartjs-2) |
 | Auth | jose (JWT) + bcryptjs |
 

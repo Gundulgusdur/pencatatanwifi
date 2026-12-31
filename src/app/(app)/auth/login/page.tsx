@@ -2,7 +2,7 @@
 
 /**
  * Halaman Login — mengikuti design system PRD §4 (pw-card, warna primary,
- * font Inter). Login email+password; sesi JWT disimpan via cookie (lihat
+ * font gaya Saweria.co). Login email+password; sesi JWT disimpan via cookie (lihat
  * /api/auth/login). Route aplikasi diproteksi middleware.
  */
 import { useState } from "react";

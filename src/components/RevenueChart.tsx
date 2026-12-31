@@ -49,8 +49,8 @@ export default function RevenueChart({ data }: { data: Datum[] }) {
           {
             label: "Pendapatan (Rp)",
             data: data.map((d) => d.revenue),
-            backgroundColor: "rgba(13, 110, 253, 0.7)",
-            borderColor: "#0d6efd",
+            backgroundColor: "rgba(250, 174, 43, 0.75)",
+            borderColor: "#faae2b",
             borderWidth: 0,
             borderRadius: 6,
           },
