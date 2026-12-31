@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) - Versi 1.4
+# Product Requirements Document (PRD) - Versi 1.5
 **Nama Proyek:** Aplikasi Pencatatan Bisnis Internet (ISP Billing Simple)  
-**Versi Dokumen:** 1.4 (MVP Specification + Roadmap Adopsi SEBILLING)  
+**Versi Dokumen:** 1.5 (MVP Specification + Roadmap Adopsi SEBILLING & NetAdmin)  
 **Fokus Utama:** Simpel Inputan & Visibilitas Laporan Bisnis Menyeluruh  
 
 ---
@@ -148,30 +148,53 @@ Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 * **Versi 1.1 (roadmap):** isolir/restore pelanggan otomatis di router dan metrik jaringan *real-time* (Tx/Rx, CPU, RAM, Uptime) melalui integrasi API RouterOS Mikrotik; ditambah bot WhatsApp otomatis (reminder jatuh tempo H-3 dan kuitansi terkirim tanpa klik) — menyusul standar pasar layanan sejenis (cf. RWNet.id, Bilingku).
 * **Versi 2.0:** pembayaran *online* otomatis (*Payment Gateway* seperti QRIS dinamis/Virtual Account).
 * **Di luar roadmap saat ini:** modul voucher hotspot (gaya Mikhmon), monitoring OLT/ODP/ONU, serta multi-outlet dan peran teknisi/marketing.
-* Kandidat fitur adopsi pasca-v2.0 (riset SEBILLING): lihat **§7 Roadmap Adopsi**.
+* Kandidat fitur adopsi pasca-v2.0 (riset SEBILLING & NetAdmin): lihat **§7 Roadmap Adopsi**.
 
 ---
 
-## 7. Roadmap Adopsi (riset SEBILLING — 31-12-2026)
+## 7. Roadmap Adopsi (riset SEBILLING 31-12-2026 & NetAdmin 01-01-2027)
 
-Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengkap: `docs/komparasi_layanan.md` §1.6), disusun berdasarkan rasio nilai/effort terhadap positioning *simpel & self-hosted*:
+Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengkap: `docs/komparasi_layanan.md` §1.6 SEBILLING & §1.7 NetAdmin), disusun berdasarkan rasio nilai/effort terhadap positioning *simpel & self-hosted*:
 
 ### 7.1 Kandidat v1.4 (effort kecil)
 1. **Notifikasi Telegram** — pengingat jatuh tempo, laporan harian, dan (v1.1+) alert flapping router. Bot Telegram gratis & stabil, tanpa risiko "nomor terblokir" seperti WhatsApp gateway, tanpa biaya API WA.
 2. **Cetak struk thermal** — layout struk 58/80 mm memakai infrastruktur `@media print` yang sudah ada (§3.4).
 3. **Diskon & catatan transaksi** — field opsional saat [Bayar Lunas] (mis. diskon loyalitas/pemutihan denda); tercetak di struk & tercatat di riwayat.
 4. **PPN opsional** — toggle persentase pajak pada invoice untuk ISP yang sudah PKP.
+5. **Template pengingat WhatsApp** — variasi pesan (tagihan baru terbit, pengingat jatuh tempo, terlambat) dengan variabel `{nama}`, `{periode}`, `{nominal}` — langsung berguna untuk `wa.me` sebelum ada gateway otomatis (ide dari NetAdmin, PRD §7.1).
 
 ### 7.2 Kandidat v2.x (jangka panjang)
+**Otomasi & notifikasi**
 * **Multi-loket & komisi kolektor** — penagihan banyak tangan, komisi fixed/persen, rekap setoran.
+* **Gateway WhatsApp & chat multi-petugas** — balas chat pelanggan dari dashboard, gateway WA nomor sendiri + Telegram (gaya SEBILLING/NetAdmin).
 * **Aplikasi pelanggan in-app** — push notification tagihan (pola anti-banned SEBILLING), melengkapi `wa.me`.
+
+**Jaringan & router**
 * **Tiket keluhan & SPK teknisi**, **inventaris perangkat/ODP**, **absensi lapangan** (koordinat + foto).
 * **GenieACS/TR-069** — remote ONT/modem pelanggan.
-* **Multi-router & multi-cabang.**
+* **FUP kuota** — batas pemakaian per paket, kecepatan turun otomatis saat habis, pulih di periode baru + peringatan WA.
+* **Monitoring OLT & topologi fiber** — ONU, redaman, peta OLT→ODC→ODP (2D/3D).
+* **Remote Winbox/VPN & generator script MikroTik** — isolir, walled-garden voucher, QoS.
+* **Multi-router, multi-cabang & POP** — akun Kepala POP, laporan per POP, alert router.
+
+**Pelanggan, voucher & lapangan**
+* **Voucher hotspot** — generate/cetak voucher, timer dari login pertama, jual via QRIS/reseller (gaya Mikhmon/NetAdmin).
+* **Portal pelanggan sederhana** — cek tagihan, riwayat bayar, lapor gangguan (login OTP WhatsApp), ganti WiFi, upgrade paket, diagnostik ping/traceroute.
+* **Peran teknisi & penagih** — tiket dengan SLA & tahap kerja, papan tugas, rute kunjungan, GPS/live map teknisi, setoran & komisi.
+* **Inventaris & RAB** — stok perangkat/ONT/kabel, rencana anggaran biaya + penawaran PDF.
 
 ### 7.3 Yang sengaja TIDAK ditiru
 * **Sinkronisasi wajib dari router** (profil PPP/secrets) — aplikasi kita tetap jalan tanpa router via input manual, sesuai positioning *simpel inputan*.
-* **Model harga SaaS** — kita tetap self-hosted gratis; SEBILLING mulai Rp 150rb/bln.
+* **Model harga SaaS** — kita tetap self-hosted gratis; SEBILLING mulai Rp 150rb/bln, NetAdmin mulai Rp 49rb/bln.
+* **Database cloud per mitra & ketergantungan layanan pihak ketiga** (termasuk VPN bawaan) — data tetap milik pengguna di server sendiri.
+* **Aplikasi Android multi-peran native** — cukup web responsif (Bootstrap) yang bisa diakses dari HP.
+
+### 7.4 Peta prioritas adopsi (gabungan riset SEBILLING & NetAdmin)
+| Prioritas | Fitur | Sumber ide | Target |
+| :--- | :--- | :--- | :--- |
+| **Tinggi** (effort kecil) | Notifikasi Telegram, template pengingat WA, struk thermal, diskon/catatan, PPN | SEBILLING, NetAdmin | v1.4 |
+| **Menengah** | Isolir/restore MikroTik (API), voucher hotspot, portal pelanggan, peran teknisi/penagih, inventaris/RAB, gateway WA | NetAdmin, RWNet.id, SEBILLING | pasca-v1.4 / v2.x |
+| **Panjang** | FUP kuota, monitoring OLT/topologi fiber, GenieACS/TR-069, chat WA multi-petugas, POP/multi-lokasi, aplikasi in-app | NetAdmin, SEBILLING | v2.x |
 
 ---
 
@@ -184,3 +207,4 @@ Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengk
 | 1.2 | 31-12-2026 | Restyle UI mengikuti **Saweria.co**: font Comfortaa (heading) + IBM Plex Mono (body) via next/font; palet amber `#faae2b` di atas krem `#fffaf0`; radius besar & tombol pill; teks gelap di atas amber; warna KPI/tosca & grafik disesuaikan; footer aplikasi → v1.2. |
 | 1.3 | 31-12-2026 | Pergantian palet: amber/krem → **fresh teal** (`#14b8a6` di atas `#f0fdfa`) dengan aksen lebih cerah (sky `#0ea5e9`, emerald `#10b981`/`#34d399`, amber `#fbbf24`, rose `#f43f5e`); bentuk (pill & radius) dan font (Comfortaa + IBM Plex Mono) **tetap**; `.env.example` mulai di-track; build otomatis `prisma migrate deploy`. |
 | 1.4 | 31-12-2026 | Riset **SEBILLING** (sebilling.com): tambah §7 *Roadmap Adopsi* — kandidat v1.4 (notifikasi Telegram, struk thermal, diskon/catatan, PPN) & v2.x (loket/komisi, aplikasi pelanggan, tiket/SPK, inventaris/ODP, GenieACS, multi-router) + daftar yang sengaja tidak ditiru; §6 cross-reference ke §7; rename file v1.3 → v1.4; `docs/komparasi_layanan.md` diperbarui (profil §1.6, kolom matriks SEBILLING, analisis §3.4). |
+| 1.5 | 01-01-2027 | Riset **NetAdmin** (netadmin.jasafix.com): perluas §7 — tambah kandidat v1.4 *template pengingat WhatsApp* (variabel `{nama}`, `{periode}`, `{nominal}`), kandidat v2.x dari NetAdmin (voucher hotspot, portal pelanggan, peran teknisi/penagih, inventaris/RAB, FUP kuota, monitoring OLT/topologi fiber, remote Winbox/VPN, chat WA multi-petugas, POP multi-lokasi), perluas daftar yang sengaja tidak ditiru (SaaS berbayar, DB cloud per mitra, aplikasi Android native), tambah §7.4 peta prioritas; rename file v1.4 → v1.5; `docs/komparasi_layanan.md` diperbarui (profil §1.7, kolom NetAdmin di matriks + baris portal pelanggan & inventaris/RAB, analisis §3.5, sumber). |

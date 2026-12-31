@@ -1,7 +1,7 @@
 # Komparasi Layanan — Aplikasi Pencatatan Bisnis Internet (ISP Billing)
 
-**Dokumen Pendamping:** `prd_v1_4_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
-**Tanggal Riset:** 31-12-2026 (termasuk riset lanjutan SEBILLING di hari yang sama)  
+**Dokumen Pendamping:** `prd_v1_5_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
+**Tanggal Riset:** 31-12-2026 (SEBILLING) · 01-01-2027 (NetAdmin)  
 **Metode:** Survei langsung ke situs/resmi tiap layanan (web fetch), dibandingkan terhadap cakupan PRD.
 
 ---
@@ -41,26 +41,35 @@
 - **Fitur kunci:** tagihan otomatis + diskon/PPN + **cetak struk thermal**; pembayaran **Tripay (QRIS/VA, verifikasi otomatis)**; **isolir/buka blokir via API MikroTik** + diff DB vs router + ekspor secret PPPoE + **notifikasi flapping via Telegram**; **GenieACS/TR-069** (remote ONT/modem); **multi-loket + komisi kolektor** + aplikasi mobile kasir/kolektor; tiket keluhan & SPK teknisi; inventaris & ODP; absensi lapangan (koordinat + foto); **push notification in-app ke aplikasi pelanggan** (sengaja bukan WhatsApp — hindari risiko nomor terblokir).
 - **Posisi:** paling lengkap di kelasnya untuk ISP yang ingin "auto-pilot"; mulai Rp 150rb/bln dan mewajibkan router tersinkron.
 
+### 1.7 NetAdmin (netadmin.jasafix.com) — *kompetitor lokal paling lengkap*
+- **Model:** Cloud SaaS dari **PT Jasafix Digital Solution** (Bima, NTB); database terpisah per mitra; panel v2.1.0; terdaftar PSE Komdigi. Onboarding 3 langkah: daftar → hubungkan MikroTik via VPN bawaan → impor pelanggan/profil, lalu tagihan, pengingat, dan isolir berjalan otomatis. Tersedia demo.
+- **Harga:** **Starter Rp 49rb/bln** (1 router, 250 pelanggan, 600 voucher aktif); **Pro Rp 149rb/bln** (10 router, 1.500 pelanggan, 10.000 voucher); **Enterprise Rp 349rb/bln** (tanpa limit + POP multi-lokasi, aplikasi penagih, live map teknisi); **Custom** (alur/fitur khusus). Setup awal gratis, aktif setelah pembayaran diverifikasi.
+- **Skala:** klaim 144 mitra aktif di 11 kota/kabupaten, rating 5,0 (37 ulasan mitra).
+- **Fitur kunci:** pelanggan PPPoE sinkron MikroTik/FreeRADIUS + status online/IP/uptime/profil; tagihan otomatis + pengingat **WhatsApp & Telegram** + **isolir otomatis saat jatuh tempo** & buka otomatis saat lunas; **hotspot & voucher** (generate/cetak, timer dari login pertama, jual via QRIS & reseller); **OLT/fiber** (ONU, redaman, topologi OLT→ODC→ODP 2D/3D); pembayaran online **Tripay/Xendit/Duitku/QRIS statis**; **FUP kuota** (kecepatan turun otomatis, pulih periode baru); **remote Winbox & terminal via VPN**; generator script MikroTik; **GenieACS/TR-069**, FreeRADIUS sync, backup otomatis (Pro+); **portal pelanggan** (login OTP WA, tagihan, tiket, ganti WiFi, upgrade paket) & diagnostik pelanggan ping/traceroute/bandwidth + PDF (Pro+); **chat WA multi-petugas** (Pro+); tiket gangguan + SLA + GPS teknisi real-time + papan tugas; **aplikasi Android** admin/teknisi/penagih/reseller/pelanggan; **inventaris & RAB PDF**; manajemen **POP multi-lokasi** (Enterprise).
+- **Posisi:** fitur paling luas & terjangkau di kelas RT/RW Net (mulai Rp 49rb/bln), tetapi fitur intinya bergantung pada sinkronisasi MikroTik/VPN (bukan untuk pengelolaan manual tanpa router).
+
 ---
 
 ## 2. Matriks Komparasi Fitur
 
-| Fitur | **Aplikasi Ini (PRD v1.4)** | Mikhmon | RWNet.id | Bilingku | Splynx | **SEBILLING** |
-|---|---|---|---|---|---|---|
-| Target pasar | RT/RW Net & ISP lokal kecil-menengah | Pemilik hotspot/voucher | RT/RW Net & ISP lokal | ISP kecil-menengah | ISP menengah-besar (global) | RT/RW net s/d ISP multi-cabai (500–15.000 pelanggan) |
-| Billing langganan bulanan | ✅ inti produk | ❌ voucher-sentris | ✅ | ✅ | ✅ | ✅ otomatis dari sinkronisasi router |
-| Kecepatan input (5 kolom, 1-click bayar) | ✅ **USP utama** | ➖ (cetak voucher) | ➖ | ➖ | ➖ | ➖ (setup wajib router) |
-| Dashboard KPI + grafik pendapatan | ✅ | ➖ (monitor user/traffic) | ✅ + kolektibilitas | ✅ | ✅ | ✅ real-time + kestabilan router |
-| Struk WhatsApp | 🔧 semi-otomatis (`wa.me`, nol biaya) | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) | ➖ (push in-app + **struk thermal**) |
-| Pembayaran online (QRIS/VA) | ⏳ v2.0 | ❌ | ✅ otomatis | ✅ | ✅ payment gateway | ✅ Tripay QRIS/VA auto-verif |
-| Isolir/restore router otomatis | ⏳ v1.1 | ➖ (expired voucher) | ✅ API Mikrotik | ✅ | ✅ | ✅ API + diff DB vs router + flapping→Telegram |
-| Monitoring jaringan | ➖ CPU/RAM/uptime saja (v1.0) | ✅ traffic user | ✅ ODP + resource CCR | ✅ OLT/ONU/redaman | ✅ network management | ✅ flapping/segmen down + GenieACS (TR-069) |
-| Loket/kolektor, tiket & SPK | ❌ | ❌ | ➖ | ➖ | ➖ (ticketing/field service) | ✅ multi-loket + komisi + SPK + absensi |
-| Modul voucher/hotspot | ❌ (di luar roadmap) | ✅ inti | ➖ | ✅ | ✅ | ❌ |
-| Multi-role (teknisi/marketing) | ❌ admin/kasir | ❌ | ➖ | ✅ | ✅ | ✅ kasir/kolektor/teknisi (app terpisah) |
-| Ekspor CSV/PDF | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ (laporan & struk thermal) |
-| Biaya | **Gratis, self-hosted** | Gratis / ± Rp 10–35rb/bln | Gratis ≤ 50 pelanggan | Free tier | Per pelanggan | Mulai Rp 150rb/bln (trial 14 hari) |
-| Bahasa | Indonesia | ID + EN | Indonesia | Indonesia | EN/ES | Indonesia |
+| Fitur | **Aplikasi Ini (PRD v1.5)** | Mikhmon | RWNet.id | Bilingku | Splynx | **SEBILLING** | **NetAdmin** |
+|---|---|---|---|---|---|---|---|
+| Target pasar | RT/RW Net & ISP lokal kecil-menengah | Pemilik hotspot/voucher | RT/RW Net & ISP lokal | ISP kecil-menengah | ISP menengah-besar (global) | RT/RW net s/d ISP multi-cabai (500–15.000 pelanggan) | RT/RW Net s/d jaringan multi-lokasi (250–tak terbatas pelanggan) |
+| Billing langganan bulanan | ✅ inti produk | ❌ voucher-sentris | ✅ | ✅ | ✅ | ✅ otomatis dari sinkronisasi router | ✅ otomatis + isolir/buka otomatis |
+| Kecepatan input (5 kolom, 1-click bayar) | ✅ **USP utama** | ➖ (cetak voucher) | ➖ | ➖ | ➖ | ➖ (setup wajib router) | ➖ (setup & impor dari router) |
+| Dashboard KPI + grafik pendapatan | ✅ | ➖ (monitor user/traffic) | ✅ + kolektibilitas | ✅ | ✅ | ✅ real-time + kestabilan router | ✅ real-time + kesehatan router (CPU/RAM) |
+| Struk WhatsApp | 🔧 semi-otomatis (`wa.me`, nol biaya) | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) | ➖ (push in-app + **struk thermal**) | ✅ WA gateway nomor sendiri + Telegram + chat inbox (Pro+) |
+| Pembayaran online (QRIS/VA) | ⏳ v2.0 | ❌ | ✅ otomatis | ✅ | ✅ payment gateway | ✅ Tripay QRIS/VA auto-verif | ✅ Tripay/Xendit/Duitku/QRIS statis |
+| Isolir/restore router otomatis | ⏳ v1.1 | ➖ (expired voucher) | ✅ API Mikrotik | ✅ | ✅ | ✅ API + diff DB vs router + flapping→Telegram | ✅ API MikroTik + FreeRADIUS |
+| Monitoring jaringan | ➖ CPU/RAM/uptime saja (v1.0) | ✅ traffic user | ✅ ODP + resource CCR | ✅ OLT/ONU/redaman | ✅ network management | ✅ flapping/segmen down + GenieACS (TR-069) | ✅ OLT/ONU/redaman, topologi 2D/3D, GenieACS, FUP kuota |
+| Loket/kolektor, tiket & SPK | ❌ | ❌ | ➖ | ➖ | ➖ (ticketing/field service) | ✅ multi-loket + komisi + SPK + absensi | ✅ tiket SLA, GPS teknisi, aplikasi penagih + komisi, POP |
+| Modul voucher/hotspot | ❌ (di luar roadmap) | ✅ inti | ➖ | ✅ | ✅ | ❌ | ✅ generate/cetak, timer login, reseller |
+| Portal pelanggan self-service | ❌ | ❌ | ➖ | ➖ | ✅ | ✅ (aplikasi in-app) | ✅ login OTP WA, tagihan, ganti WiFi (Pro+) |
+| Inventaris & RAB | ❌ | ❌ | ❌ | ➖ | ✅ inventory | ✅ inventaris/ODP | ✅ stok + RAB & penawaran PDF |
+| Multi-role (teknisi/marketing) | ❌ admin/kasir | ❌ | ➖ | ✅ | ✅ | ✅ kasir/kolektor/teknisi (app terpisah) | ✅ admin/teknisi/penagih/reseller/pelanggan (Android) |
+| Ekspor CSV/PDF | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ (laporan & struk thermal) | ✅ laporan + PDF diagnostik & RAB |
+| Biaya | **Gratis, self-hosted** | Gratis / ± Rp 10–35rb/bln | Gratis ≤ 50 pelanggan | Free tier | Per pelanggan | Mulai Rp 150rb/bln (trial 14 hari) | Mulai Rp 49rb/bln (Starter) s/d Rp 349rb (Enterprise) / Custom |
+| Bahasa | Indonesia | ID + EN | Indonesia | Indonesia | EN/ES | Indonesia | ID + EN |
 
 ---
 
@@ -89,6 +98,13 @@
 3. **Diferensiasi tetap kuat:** SEBILLING mulai Rp 150rb/bln & wajib sinkron router; kita **gratis, self-hosted, dan jalan tanpa router** (input manual) untuk RT/RW net mikro.
 4. **Ide adopsi lain** (PRD §7): struk thermal, diskon/catatan, PPN (effort kecil); loket/komisi, aplikasi pelanggan, tiket/SPK, GenieACS (jangka panjang).
 
+### 3.5 Riset NetAdmin (01-01-2027) — tolok ukur fitur terlengkap di kelas RT/RW Net
+1. **Paling lengkap & agresif:** NetAdmin menawarkan fitur setara SaaS ISP enterprise (OLT/fiber 2D–3D, GenieACS, FUP, portal pelanggan, aplikasi Android semua peran, chat WA, inventaris/RAB, POP multi-lokasi) mulai **Rp 49rb/bln** dengan 144 mitra — tolok ukur baru untuk kelengkapan fitur.
+2. **Validasi arah roadmap:** otomasi (tagihan → pengingat WA/Telegram → isolir → buka otomatis) dan portal pelanggan sudah menjadi ekspektasi pasar, bukan fitur mewah.
+3. **Diferensiasi kita tetap nyata:** NetAdmin cloud SaaS berbayar dan bergantung pada sinkronisasi MikroTik/VPN; kita **gratis, self-hosted, tanpa router, dan input manual cepat** — tetap relevan untuk RT/RW net mikro yang baru mulai.
+4. **Ide adopsi bertahap (PRD §7):** template pengingat WA dengan variabel periode (bisa dipakai via `wa.me`), notifikasi Telegram, voucher hotspot, portal pelanggan sederhana, peran teknisi/penagih, inventaris/RAB, FUP kuota, monitoring OLT/topologi fiber.
+5. **Yang sengaja tidak ditiru:** model SaaS berbayar + database cloud per mitra, kewajiban sinkronisasi router, dan aplikasi Android multi-peran native (cukup web responsif).
+
 ---
 
 ## 4. Sumber
@@ -101,6 +117,7 @@
 | Bilingku ISP | https://bilingku.id/billing-isp |
 | Splynx | https://splynx.com/features/ |
 | SEBILLING | https://sebilling.com/ |
+| NetAdmin (JasaFix) | https://netadmin.jasafix.com/ · https://netadmin.jasafix.com/pembaruan |
 | daloRADIUS | https://www.daloradius.com/ |
 | EasyRadius | https://just-software.com/products/easyradius |
 | djing / Ubilling (open source) | https://github.com/wispbilling · https://github.com/nightflyza/Ubilling |

@@ -2,7 +2,7 @@
 
 Aplikasi pencatatan bisnis internet untuk **RT/RW Net & ISP lokal** skala kecil-menengah: pencatatan pelanggan, penagihan bulanan, dan laporan keuangan dalam satu dashboard — dengan fokus *simpel inputan* (administrasi < 10 detik per transaksi).
 
-Spesifikasi lengkap: [`docs/prd_v1_4_aplikasi_pencatatan_bisnis_internet_billing_isp.md`](docs/prd_v1_4_aplikasi_pencatatan_bisnis_internet_billing_isp.md) · Riset kompetitor: [`docs/komparasi_layanan.md`](docs/komparasi_layanan.md)
+Spesifikasi lengkap: [`docs/prd_v1_5_aplikasi_pencatatan_bisnis_internet_billing_isp.md`](docs/prd_v1_5_aplikasi_pencatatan_bisnis_internet_billing_isp.md) · Riset kompetitor: [`docs/komparasi_layanan.md`](docs/komparasi_layanan.md)
 
 ## ✨ Fitur (sesuai PRD v1.1)
 
@@ -49,7 +49,7 @@ Script lain: `npm run lint`, `npm run build`, `npm run start`.
 ## 🗺️ Roadmap
 
 - **v1.1** — isolir/restore pelanggan otomatis via API RouterOS Mikrotik + metrik jaringan real-time (Tx/Rx, CPU, RAM, uptime); bot WhatsApp (reminder jatuh tempo & kuitansi otomatis).
-- **v1.4+ (kandidat adopsi SEBILLING)** — notifikasi Telegram, cetak struk thermal, diskon/catatan & PPN (PRD §7).
+- **v1.4+ (kandidat adopsi SEBILLING & NetAdmin)** — notifikasi Telegram, template pengingat WhatsApp, cetak struk thermal, diskon/catatan & PPN; jangka panjang: voucher hotspot, portal pelanggan, peran teknisi/penagih, inventaris/RAB, FUP, monitoring OLT (PRD §7).
 - **v2.0** — pembayaran online (QRIS dinamis / Virtual Account).
 
 ## 📁 Struktur
