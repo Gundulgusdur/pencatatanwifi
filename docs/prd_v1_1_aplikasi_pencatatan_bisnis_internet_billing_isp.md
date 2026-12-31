@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) - Versi 1.0
+# Product Requirements Document (PRD) - Versi 1.1
 **Nama Proyek:** Aplikasi Pencatatan Bisnis Internet (ISP Billing Simple)  
-**Versi Dokumen:** 1.0 (Final MVP Specification)  
+**Versi Dokumen:** 1.1 (MVP Specification — sinkron dengan implementasi)  
 **Fokus Utama:** Simpel Inputan & Visibilitas Laporan Bisnis Menyeluruh  
 
 ---
@@ -8,7 +8,7 @@
 ## 1. Tujuan & Latar Belakang Produk
 Pengelola bisnis internet skala kecil hingga menengah (RT/RW Net dan ISP Lokal) membutuhkan sistem pencatatan pelanggan dan penagihan yang cepat tanpa harus melewati alur menu yang berbelit-belit. 
 
-**PRD v1.0** ini menetapkan standar pengembangan produk tahap pertama (MVP) yang menggabungkan:
+**PRD v1.1** ini menetapkan standar pengembangan produk tahap pertama (MVP) yang menggabungkan:
 1. **Kecepatan Operasional (Simpel Inputan):** Memangkas waktu administrasi kasir/operator hingga di bawah 10 detik per transaksi.
 2. **Keputusan Berbasis Data (Laporan Menyeluruh):** Menyajikan *ringkasan kesehatan bisnis* (finansial dan beban infrastruktur dasar) dalam satu layar antarmuka bergaya *Admin Dashboard* modern (referensi visual: Mikhmon v4 / AdminLTE).
 
@@ -29,10 +29,11 @@ Halaman pertama yang dilihat pengguna saat masuk aplikasi, dirancang untuk menja
   * **Tagihan Tertunda / Jatuh Tempo (Warna Kuning):** Jumlah pelanggan yang belum membayar di bulan berjalan beserta nominal potensinya (contoh: `8 Pelanggan - Rp 1.200.000`).
   * **Pendapatan Bulan Ini (Warna Hijau Tosca):** Total uang masuk bersih pada bulan berjalan dibandingkan dengan target/estimasi maksimal (contoh: `Rp 21.500.000`).
 * **Grafik & Monitoring Visual (Tengah):**
-  * **Grafik Pendapatan & Pertumbuhan (Chart.js):** Pilihan tab *view* antara grafik tren pendapatan 6 bulan terakhir atau *real-time traffic monitor* (Tx/Rx) antarmuka utama.
-  * **Status Resource Sistem:** *Progress bar* ringkas untuk memantau kesehatan server lokal/router (CPU, RAM, Storage, dan Uptime).
+  * **Grafik Tren Pendapatan (Chart.js):** Grafik pendapatan 6 bulan terakhir (gabungan tagihan lunas dan pemasukan manual).
+  * **Status Resource Sistem (v1.0):** *Progress bar* ringkas kesehatan **aplikasi & database** (status ONLINE dan utilisasi database).
+  * **Metrik Router (v1.1):** *real-time traffic monitor* (Tx/Rx) antarmuka utama serta CPU, RAM, Storage, dan Uptime router **baru tersedia di v1.1** melalui integrasi API RouterOS Mikrotik — pada v1.0 kartu resource hanya menampilkan status aplikasi/database beserta catatan roadmap.
 * **Tabel Aktivitas & Log Pembayaran Terbaru (Bawah):**
-  * Menampilkan 10 transaksi atau kejadian terakhir secara *real-time* (Waktu, Nama/IP Pelanggan, Keterangan Paket, dan *Badge* Status Lunas/Menunggu).
+  * Menampilkan 10 transaksi atau kejadian terakhir secara *real-time* (Waktu, Nama/IP Pelanggan, Paket, Nominal, dan *Badge* Status Lunas/Menunggu).
 
 ### 3.2. Modul Manajemen Pelanggan (Simpel Input)
 Formulir tambah/edit pelanggan yang muncul sebagai *Modal Pop-up* (tanpa pindah halaman) dengan maksimal **5 kolom inputan**:
@@ -57,6 +58,18 @@ Halaman khusus untuk melihat performa bisnis secara historis:
 * **Ringkasan Rasio Kolektibilitas:** Persentase keberhasilan penagihan bulan tersebut (misal: $94\%$ tagihan telah terbayar).
 * **Tombol Ekspor:** Unduh laporan tabel ke dalam format **CSV / Excel** atau **Cetak PDF** untuk pembukuan bulanan.
 
+### 3.5. Modul Keuangan (Pencatatan Cash Flow Manual)
+Pelengkap tagihan pelanggan — mencatat uang yang masuk/keluar di luar tagihan bulanan:
+* **Pemasukan non-tagihan** dengan kategori tetap: *Instalasi, Add-on, Denda, Lain-lain*.
+* **Pengeluaran operasional** dengan kategori tetap: *Bandwidth / Uplink, Listrik, Gaji, Perawatan, Perangkat, Lain-lain*.
+* **Kategori terkunci (dropdown), bukan input bebas**, agar rekap per kategori konsisten; detail bebas ditulis di kolom deskripsi.
+* **Aturan anti double-count:** pembayaran tagihan **tidak** disalin ke modul ini. Laba bersih dihitung dari *invoice lunas* + transaksi manual.
+
+### 3.6. Modul Autentikasi & Hak Akses
+* **Login** email + password (password di-hash bcrypt), sesi berupa cookie JWT; seluruh route aplikasi diproteksi middleware (redirect ke `/auth/login` bila belum masuk).
+* **Dua peran:** `admin` (akses penuh, termasuk keuangan & laporan) dan `kasir` (operasional: pelanggan & kasir/tagihan).
+* **Identitas pengguna** (nama + peran) tampil di footer sidebar beserta tombol Keluar.
+
 ---
 
 ## 4. Desain Antarmuka & Pengalaman Pengguna (UI/UX Guidelines)
@@ -71,7 +84,7 @@ Halaman khusus untuk melihat performa bisnis secara historis:
 ---
 
 ## 5. Arsitektur Teknis & Skema Database Dasar (Data Model)
-Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* maupun hosting standar, struktur database cukup menggunakan **3 tabel inti**:
+Stack saat ini: **Next.js (App Router) + Prisma ORM + PostgreSQL**, dengan Bootstrap 5 dan Chart.js di sisi klien (sesuai §4). Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* maupun hosting standar/serverless, struktur database menggunakan **5 tabel**:
 
 ### A. Tabel `packages` (Master Paket Internet)
 | Nama Kolom | Tipe Data | Keterangan |
@@ -89,8 +102,8 @@ Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* m
 | `whatsapp` | VARCHAR(20) | Nomor WA aktif (`628...`) |
 | `ip_address` | VARCHAR(50) | IP statis / Username PPPoE (Opsional) |
 | `package_id` | INT (FK) | Relasi ke tabel `packages` |
-| `due_date_day` | TINYINT | Tanggal jatuh tempo bulanan (1-28) |
-| `status` | ENUM | `'active'`, `'isolated'`, `'inactive'` |
+| `due_date_day` | INT | Tanggal jatuh tempo bulanan (1-28) |
+| `status` | VARCHAR(20) | `'active'`, `'isolated'`, `'inactive'` (default `'active'`) |
 
 ### C. Tabel `invoices` (Pencatatan Tagihan & Transaksi)
 | Nama Kolom | Tipe Data | Keterangan |
@@ -99,13 +112,46 @@ Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* m
 | `customer_id` | INT (FK) | Relasi ke tabel `customers` |
 | `billing_period` | VARCHAR(7) | Periode bulan tagihan (format: `YYYY-MM`) |
 | `amount` | DECIMAL(10,2) | Nominal yang ditagihkan/dibayar |
-| `status` | ENUM | `'unpaid'`, `'paid'` |
-| `paid_at` | DATETIME | Waktu pembayaran ditekan oleh kasir |
+| `status` | VARCHAR(20) | `'unpaid'`, `'paid'` (default `'unpaid'`) |
+| `paid_at` | TIMESTAMP | Waktu pembayaran ditekan oleh kasir (nullable) |
+
+> **Constraint penting:** `UNIQUE (customer_id, billing_period)` — satu pelanggan hanya memiliki satu tagihan per periode `YYYY-MM`, sehingga tagihan tidak pernah dobel ter-generate.
+
+### D. Tabel `transactions` (Pencatatan Keuangan Manual — Modul 3.5)
+| Nama Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | INT (PK) | ID unik transaksi |
+| `type` | VARCHAR(10) | `'income'` (pemasukan) / `'expense'` (pengeluaran) |
+| `category` | VARCHAR(50) | Kategori tetap (lihat §3.5) |
+| `description` | VARCHAR(255) | Keterangan bebas |
+| `amount` | DECIMAL(12,2) | Nominal |
+| `transaction_date` | DATE | Tanggal transaksi |
+| `created_at` | TIMESTAMP | Waktu pencatatan |
+
+### E. Tabel `users` (Akun Aplikasi — Modul 3.6)
+| Nama Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | INT (PK) | ID unik pengguna |
+| `name` | VARCHAR(100) | Nama pengguna |
+| `email` | VARCHAR(255) | Email untuk login (UNIQUE) |
+| `password` | VARCHAR(255) | Hash bcrypt |
+| `role` | VARCHAR(20) | `'admin'` / `'kasir'` |
+| `created_at` | TIMESTAMP | Waktu akun dibuat |
 
 ---
 
-## 6. Batasan Ruang Lingkup (Out of Scope - v1.0)
+## 6. Batasan Ruang Lingkup (Out of Scope)
 Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 * Penagihan dan pengiriman struk WhatsApp menggunakan metode *semi-otomatis* (klik tombol langsung membuka aplikasi WA dengan teks terformat, tanpa berlangganan API WhatsApp berbayar).
-* Isolir pelanggan di router dilakukan terpisah atau menjadi fitur pengembangan di **Versi 1.1** (melalui integrasi API RouterOS Mikrotik).
-* Pembayaran *online* otomatis (*Payment Gateway* seperti QRIS dinamis/Virtual Account) disimpan untuk **Versi 2.0**.
+* **Versi 1.1 (roadmap):** isolir/restore pelanggan otomatis di router dan metrik jaringan *real-time* (Tx/Rx, CPU, RAM, Uptime) melalui integrasi API RouterOS Mikrotik; ditambah bot WhatsApp otomatis (reminder jatuh tempo H-3 dan kuitansi terkirim tanpa klik) — menyusul standar pasar layanan sejenis (cf. RWNet.id, Bilingku).
+* **Versi 2.0:** pembayaran *online* otomatis (*Payment Gateway* seperti QRIS dinamis/Virtual Account).
+* **Di luar roadmap saat ini:** modul voucher hotspot (gaya Mikhmon), monitoring OLT/ODP/ONU, serta multi-outlet dan peran teknisi/marketing.
+
+---
+
+## 7. Riwayat Perubahan
+
+| Versi | Tanggal | Perubahan |
+| :--- | :--- | :--- |
+| 1.0 | 13-11-2026 | Spesifikasi final MVP. |
+| 1.1 | 31-12-2026 | Sinkronisasi PRD dengan implementasi: klarifikasi grafik & status resource dashboard (metrik router Tx/Rx dan CPU/RAM → v1.1); tambah kolom Nominal pada log aktivitas; tambah Modul Keuangan (§3.5) & Autentikasi/Hak Akses (§3.6); skema database 3 → **5 tabel** (`transactions`, `users`) + constraint unik invoice; perbarui stack teknis (§5) dan Out of Scope (§6). |
