@@ -11,7 +11,7 @@ Spesifikasi lengkap: [`docs/prd_v1_4_aplikasi_pencatatan_bisnis_internet_billing
 - **Kasir 1-Klik** — live search (min. 3 huruf: nama/IP/WA), tombol **[Bayar Lunas]**, lalu struk otomatis via `wa.me` (semi-otomatis, tanpa biaya API).
 - **Laporan Keuangan Bulanan** — filter bulan/status, rasio kolektibilitas, ekspor **CSV** & **cetak PDF**.
 - **Keuangan (cash flow manual)** — pemasukan non-tagihan (instalasi, add-on, denda) & pengeluaran operasional (bandwidth, listrik, gaji, dll) dengan kategori terkunci.
-- **Autentikasi** — login JWT (cookie httpOnly), middleware proteksi route, peran `admin` & `kasir`.
+- **Autentikasi** — login JWT (cookie httpOnly), proteksi route via `proxy.ts`, peran `admin` & `kasir`.
 
 ## 🛠️ Tech Stack
 
@@ -40,7 +40,7 @@ npm run db:seed
 npm run dev
 ```
 
-Buka `http://localhost:3000` — login default hasil seed:
+Buka `http://localhost:3000` (jika port 3000 sedang dipakai proyek lain, Next.js otomatis memilih port berikutnya — lihat URL di terminal) — login default hasil seed:
 
 > **Email:** `admin@pencatatanwifi.local` · **Password:** `admin123`
 

@@ -3,7 +3,8 @@
 /**
  * Halaman Login — mengikuti design system PRD §4 (pw-card, warna primary,
  * font gaya Saweria.co). Login email+password; sesi JWT disimpan via cookie (lihat
- * /api/auth/login). Route aplikasi diproteksi middleware.
+ * /api/auth/login). Route aplikasi diproteksi proxy. Halaman ini berada di luar
+ * route group (app) sehingga tampil layar penuh tanpa sidebar.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,12 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/");
+      const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+      const target =
+        callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+          ? callbackUrl
+          : "/";
+      router.push(target);
       router.refresh();
     } catch {
       setError("Terjadi kesalahan jaringan");
