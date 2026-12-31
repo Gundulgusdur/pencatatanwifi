@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) - Versi 1.5
+# Product Requirements Document (PRD) - Versi 1.6
 **Nama Proyek:** Aplikasi Pencatatan Bisnis Internet (ISP Billing Simple)  
-**Versi Dokumen:** 1.5 (MVP Specification + Roadmap Adopsi SEBILLING & NetAdmin)  
+**Versi Dokumen:** 1.6 (MVP Specification + Modul Pengaturan, PPN, Diskon, Struk Thermal & Telegram)  
 **Fokus Utama:** Simpel Inputan & Visibilitas Laporan Bisnis Menyeluruh  
 
 ---
@@ -70,6 +70,15 @@ Pelengkap tagihan pelanggan — mencatat uang yang masuk/keluar di luar tagihan 
 * **Dua peran:** `admin` (akses penuh, termasuk keuangan & laporan) dan `kasir` (operasional: pelanggan & kasir/tagihan).
 * **Identitas pengguna** (nama + peran) tampil di footer sidebar beserta tombol Keluar.
 
+### 3.7. Modul Pengaturan, PPN, Diskon, Struk Thermal & Notifikasi Telegram (v1.6)
+Menghadirkan kandidat **v1.4** PRD §7.1:
+* **Halaman Pengaturan (`/settings`)** — identitas usaha (nama, alamat/kontak, footer struk), lebar kertas struk **58/80 mm**, PPN opsional, template pesan WhatsApp, dan bot Telegram. Disimpan di tabel `settings` (key-value).
+* **PPN opsional** — saklar `taxEnabled` + persentase `taxPercent`; saat **Generate Tagihan Bulanan**, invoice menyimpan `base_amount` (harga paket), `tax_amount` (PPN), dan `amount` (total akhir). Tagihan lama tidak diubah otomatis (backfill `base_amount = amount`).
+* **Diskon & catatan pembayaran** — modal konfirmasi [Bayar Lunas] berisi input diskon (maks. total tagihan) & catatan; diskon mengurangi total dibayar, disimpan di `discount_amount` & `notes`, tercetak di struk dan masuk laporan (nilai `amount` = uang diterima).
+* **Struk thermal 58/80 mm** — komponen `ThermalReceipt` menampilkan rincian (dasar, PPN, diskon, total, LUNAS, catatan) dengan pratinjau di modal dan tombol **Cetak Struk** (`@media print`, lebar mengikuti pengaturan).
+* **Template pesan WhatsApp** — template pengingat & struk dengan variabel `{nama}`, `{periode}`, `{nominal}`, `{tanggal}`, `{jatuh_tempo}`, `{bisnis}`, `{paket}`; tombol **Ingatkan** di halaman Kasir membuka pengingat via `wa.me`.
+* **Notifikasi Telegram** — Bot Token + Chat ID di Pengaturan (tombol **Tes Kirim**); saat pembayaran lunas dan pengingat tagihan, pesan otomatis dikirim ke Telegram bila dikonfigurasi (gagal kirim tidak menggagalkan pembayaran).
+
 ---
 
 ## 4. Desain Antarmuka & Pengalaman Pengguna (UI/UX Guidelines)
@@ -86,7 +95,7 @@ Pelengkap tagihan pelanggan — mencatat uang yang masuk/keluar di luar tagihan 
 ---
 
 ## 5. Arsitektur Teknis & Skema Database Dasar (Data Model)
-Stack saat ini: **Next.js (App Router) + Prisma ORM + PostgreSQL**, dengan Bootstrap 5 dan Chart.js di sisi klien (sesuai §4). Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* maupun hosting standar/serverless, struktur database menggunakan **5 tabel**:
+Stack saat ini: **Next.js (App Router) + Prisma ORM + PostgreSQL**, dengan Bootstrap 5 dan Chart.js di sisi klien (sesuai §4). Untuk menjaga aplikasi tetap ringan saat dijalankan di *Home Server / Lab Dev* maupun hosting standar/serverless, struktur database menggunakan **6 tabel**:
 
 ### A. Tabel `packages` (Master Paket Internet)
 | Nama Kolom | Tipe Data | Keterangan |
@@ -113,7 +122,11 @@ Stack saat ini: **Next.js (App Router) + Prisma ORM + PostgreSQL**, dengan Boots
 | `id` | INT (PK) | Nomor transaksi / struk |
 | `customer_id` | INT (FK) | Relasi ke tabel `customers` |
 | `billing_period` | VARCHAR(7) | Periode bulan tagihan (format: `YYYY-MM`) |
-| `amount` | DECIMAL(10,2) | Nominal yang ditagihkan/dibayar |
+| `amount` | DECIMAL(10,2) | Nominal final ditagihkan/dibayar (setelah PPN & diskon) |
+| `base_amount` | DECIMAL(10,2) | Harga dasar paket sebelum PPN (default 0 = fallback ke `amount`) |
+| `tax_amount` | DECIMAL(10,2) | Nominal PPN opsional (default 0) |
+| `discount_amount` | DECIMAL(10,2) | Diskon saat pelunasan (default 0) |
+| `notes` | VARCHAR(255) | Catatan pembayaran opsional (nullable) |
 | `status` | VARCHAR(20) | `'unpaid'`, `'paid'` (default `'unpaid'`) |
 | `paid_at` | TIMESTAMP | Waktu pembayaran ditekan oleh kasir (nullable) |
 
@@ -140,6 +153,12 @@ Stack saat ini: **Next.js (App Router) + Prisma ORM + PostgreSQL**, dengan Boots
 | `role` | VARCHAR(20) | `'admin'` / `'kasir'` |
 | `created_at` | TIMESTAMP | Waktu akun dibuat |
 
+### F. Tabel `settings` (Pengaturan Aplikasi — Modul 3.7)
+| Nama Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `key` | VARCHAR(100) (PK) | `business_name`, `business_address`, `receipt_footer`, `receipt_width`, `tax_enabled`, `tax_percent`, `wa_template_reminder`, `wa_template_receipt`, `telegram_bot_token`, `telegram_chat_id` |
+| `value` | TEXT | Nilai pengaturan (default ada di kode bila baris belum dibuat) |
+
 ---
 
 ## 6. Batasan Ruang Lingkup (Out of Scope)
@@ -156,12 +175,12 @@ Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 
 Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengkap: `docs/komparasi_layanan.md` §1.6 SEBILLING & §1.7 NetAdmin), disusun berdasarkan rasio nilai/effort terhadap positioning *simpel & self-hosted*:
 
-### 7.1 Kandidat v1.4 (effort kecil)
-1. **Notifikasi Telegram** — pengingat jatuh tempo, laporan harian, dan (v1.1+) alert flapping router. Bot Telegram gratis & stabil, tanpa risiko "nomor terblokir" seperti WhatsApp gateway, tanpa biaya API WA.
-2. **Cetak struk thermal** — layout struk 58/80 mm memakai infrastruktur `@media print` yang sudah ada (§3.4).
-3. **Diskon & catatan transaksi** — field opsional saat [Bayar Lunas] (mis. diskon loyalitas/pemutihan denda); tercetak di struk & tercatat di riwayat.
-4. **PPN opsional** — toggle persentase pajak pada invoice untuk ISP yang sudah PKP.
-5. **Template pengingat WhatsApp** — variasi pesan (tagihan baru terbit, pengingat jatuh tempo, terlambat) dengan variabel `{nama}`, `{periode}`, `{nominal}` — langsung berguna untuk `wa.me` sebelum ada gateway otomatis (ide dari NetAdmin, PRD §7.1).
+### 7.1 Kandidat v1.4 — ✅ SUDAH DITERAPKAN (01-01-2027, PRD v1.6 / §3.7)
+1. **Notifikasi Telegram** — bot token & chat ID di Pengaturan + tombol Tes Kirim; otomatis saat lunas & pengingat tagihan. (Alert flapping router menyusul bersama integrasi RouterOS v1.1.)
+2. **Cetak struk thermal** — layout struk 58/80 mm (`ThermalReceipt`) dengan `@media print` + pratinjau di modal pembayaran.
+3. **Diskon & catatan transaksi** — input diskon & catatan di modal [Bayar Lunas]; tercetak di struk & memengaruhi total diterima.
+4. **PPN opsional** — toggle + persentase di Pengaturan; dihitung saat Generate Tagihan Bulanan dan dirinci di invoice/struk.
+5. **Template pengingat WhatsApp** — template pengingat & struk dengan variabel `{nama}`, `{periode}`, `{nominal}`, `{tanggal}`, `{jatuh_tempo}`, `{bisnis}`, `{paket}`; tombol **Ingatkan** di Kasir.
 
 ### 7.2 Kandidat v2.x (jangka panjang)
 **Otomasi & notifikasi**
@@ -192,7 +211,7 @@ Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengk
 ### 7.4 Peta prioritas adopsi (gabungan riset SEBILLING & NetAdmin)
 | Prioritas | Fitur | Sumber ide | Target |
 | :--- | :--- | :--- | :--- |
-| **Tinggi** (effort kecil) | Notifikasi Telegram, template pengingat WA, struk thermal, diskon/catatan, PPN | SEBILLING, NetAdmin | v1.4 |
+| **Tinggi** (effort kecil) | Notifikasi Telegram, template pengingat WA, struk thermal, diskon/catatan, PPN | SEBILLING, NetAdmin | ✅ selesai (v1.6) |
 | **Menengah** | Isolir/restore MikroTik (API), voucher hotspot, portal pelanggan, peran teknisi/penagih, inventaris/RAB, gateway WA | NetAdmin, RWNet.id, SEBILLING | pasca-v1.4 / v2.x |
 | **Panjang** | FUP kuota, monitoring OLT/topologi fiber, GenieACS/TR-069, chat WA multi-petugas, POP/multi-lokasi, aplikasi in-app | NetAdmin, SEBILLING | v2.x |
 
@@ -208,3 +227,4 @@ Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengk
 | 1.3 | 31-12-2026 | Pergantian palet: amber/krem → **fresh teal** (`#14b8a6` di atas `#f0fdfa`) dengan aksen lebih cerah (sky `#0ea5e9`, emerald `#10b981`/`#34d399`, amber `#fbbf24`, rose `#f43f5e`); bentuk (pill & radius) dan font (Comfortaa + IBM Plex Mono) **tetap**; `.env.example` mulai di-track; build otomatis `prisma migrate deploy`. |
 | 1.4 | 31-12-2026 | Riset **SEBILLING** (sebilling.com): tambah §7 *Roadmap Adopsi* — kandidat v1.4 (notifikasi Telegram, struk thermal, diskon/catatan, PPN) & v2.x (loket/komisi, aplikasi pelanggan, tiket/SPK, inventaris/ODP, GenieACS, multi-router) + daftar yang sengaja tidak ditiru; §6 cross-reference ke §7; rename file v1.3 → v1.4; `docs/komparasi_layanan.md` diperbarui (profil §1.6, kolom matriks SEBILLING, analisis §3.4). |
 | 1.5 | 01-01-2027 | Riset **NetAdmin** (netadmin.jasafix.com): perluas §7 — tambah kandidat v1.4 *template pengingat WhatsApp* (variabel `{nama}`, `{periode}`, `{nominal}`), kandidat v2.x dari NetAdmin (voucher hotspot, portal pelanggan, peran teknisi/penagih, inventaris/RAB, FUP kuota, monitoring OLT/topologi fiber, remote Winbox/VPN, chat WA multi-petugas, POP multi-lokasi), perluas daftar yang sengaja tidak ditiru (SaaS berbayar, DB cloud per mitra, aplikasi Android native), tambah §7.4 peta prioritas; rename file v1.4 → v1.5; `docs/komparasi_layanan.md` diperbarui (profil §1.7, kolom NetAdmin di matriks + baris portal pelanggan & inventaris/RAB, analisis §3.5, sumber). |
+| 1.6 | 01-01-2027 | Implementasi kandidat **v1.4** menjadi fitur aplikasi: modul **Pengaturan** (`/settings`, tabel `settings`), **PPN opsional** saat generate tagihan, **diskon & catatan** saat pelunasan, **struk thermal 58/80 mm** (`ThermalReceipt` + cetak), **template WhatsApp** pengingat & struk, **notifikasi Telegram** (tes + otomatis saat lunas/pengingat); tambah kolom `base_amount`, `tax_amount`, `discount_amount`, `notes` di `invoices`; §3.7 baru; skema 5 → 6 tabel; §7.1 ditandai selesai; rename file v1.5 → v1.6. |

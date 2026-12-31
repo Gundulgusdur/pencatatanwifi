@@ -32,16 +32,28 @@ model Customer {
 }
 
 model Invoice {
-  id            Int      @id @default(autoincrement())
-  customerId    Int      @map("customer_id")
-  billingPeriod String   @db.VarChar(7) @map("billing_period") // YYYY-MM
-  amount        Decimal  @db.Decimal(10, 2) @map("amount")
-  status        String   @default("unpaid") @db.VarChar(20) @map("status") // 'unpaid' | 'paid'
-  paidAt        DateTime? @map("paid_at")
-  customer      Customer @relation(fields: [customerId], references: [id])
+  id             Int       @id @default(autoincrement())
+  customerId     Int       @map("customer_id")
+  billingPeriod  String    @db.VarChar(7) @map("billing_period") // YYYY-MM
+  amount         Decimal   @db.Decimal(10, 2) @map("amount") // Total tagihan setelah PPN & diskon (nilai final)
+  baseAmount     Decimal   @default(0) @db.Decimal(10, 2) @map("base_amount") // Harga paket sebelum PPN
+  taxAmount      Decimal   @default(0) @db.Decimal(10, 2) @map("tax_amount") // PPN opsional
+  discountAmount Decimal   @default(0) @db.Decimal(10, 2) @map("discount_amount") // Diskon saat pelunasan
+  notes          String?   @db.VarChar(255) // Catatan pembayaran
+  status         String    @default("unpaid") @db.VarChar(20) @map("status") // 'unpaid' | 'paid'
+  paidAt         DateTime? @map("paid_at")
+  customer       Customer  @relation(fields: [customerId], references: [id])
 
   @@unique([customerId, billingPeriod])
   @@map("invoices")
+}
+
+/// Pengaturan aplikasi (key-value): identitas usaha, PPN, template pesan, Telegram.
+model Setting {
+  key   String @id @db.VarChar(100)
+  value String @db.Text
+
+  @@map("settings")
 }
 
 /// Catatan keuangan manual (pemasukan di luar tagihan & pengeluaran/belanja).

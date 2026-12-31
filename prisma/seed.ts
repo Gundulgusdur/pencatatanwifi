@@ -62,13 +62,15 @@ async function main() {
   const period = new Date().toISOString().slice(0, 7).replace(/^(\d{4})-(\d{2}).*$/, "$1-$2");
   for (const c of [c1, c2, c3]) {
     const paket = await prisma.package.findUnique({ where: { id: c.packageId } });
+    const harga = Number(paket?.price ?? 0);
     await prisma.invoice.upsert({
       where: { customerId_billingPeriod: { customerId: c.id, billingPeriod: period } },
       update: {},
       create: {
         customerId: c.id,
         billingPeriod: period,
-        amount: paket?.price ?? 0,
+        baseAmount: harga,
+        amount: harga,
         status: c.id === 1 ? "paid" : "unpaid",
         paidAt: c.id === 1 ? new Date() : null,
       },

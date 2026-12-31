@@ -12,6 +12,7 @@ const nav = [
   { href: "/billing", label: "Kasir / Tagihan", icon: "fa-file-invoice-dollar" },
   { href: "/finance", label: "Keuangan", icon: "fa-wallet" },
   { href: "/reports", label: "Laporan Keuangan", icon: "fa-chart-pie" },
+  { href: "/settings", label: "Pengaturan", icon: "fa-gear" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -112,7 +113,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </button>
             </>
           )}
-          <div className="fw-bold text-xs mt-2">v1.5 MVP</div>
+          <div className="fw-bold text-xs mt-2">v1.6 MVP</div>
           <div className="text-muted text-xs">ISP Billing Simple</div>
         </div>
       </aside>

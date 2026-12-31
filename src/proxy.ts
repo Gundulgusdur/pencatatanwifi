@@ -14,7 +14,7 @@ export async function proxy(req: NextRequest) {
   }
 
   // Protected routes
-  const protectedRoutes = ["/", "/customers", "/packages", "/billing", "/finance", "/reports"];
+  const protectedRoutes = ["/", "/customers", "/packages", "/billing", "/finance", "/reports", "/settings"];
   const isProtected = protectedRoutes.some((r) => pathname === r || pathname.startsWith(r + "/"));
 
   if (isProtected) {

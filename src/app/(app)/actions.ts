@@ -3,7 +3,16 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { requireAuth, getCurrentUser } from "@/lib/auth";
-import { toPeriod } from "@/lib/format";
+import { normalizeWaNumber, toPeriod } from "@/lib/format";
+import {
+  getSettings,
+  saveSettings,
+  SETTING_KEYS,
+  type AppSettings,
+} from "@/lib/settings";
+import { renderTemplate } from "@/lib/templates";
+import { sendTelegramMessage, type TelegramResult } from "@/lib/telegram";
+import type { ReceiptData } from "@/lib/receipt";
 
 export type CustomerRow = {
   id: number;
@@ -25,6 +34,10 @@ export type InvoiceRow = {
   customerIp: string | null;
   billingPeriod: string;
   amount: number;
+  baseAmount: number;
+  taxAmount: number;
+  discountAmount: number;
+  notes: string | null;
   status: string;
   paidAt: Date | null;
 };
@@ -322,6 +335,10 @@ export async function listInvoices(filters: {
     customerIp: r.customer.ipAddress,
     billingPeriod: r.billingPeriod,
     amount: Number(r.amount),
+    baseAmount: Number(r.baseAmount) > 0 ? Number(r.baseAmount) : Number(r.amount),
+    taxAmount: Number(r.taxAmount),
+    discountAmount: Number(r.discountAmount),
+    notes: r.notes,
     status: r.status,
     paidAt: r.paidAt,
   }));
@@ -332,32 +349,155 @@ export async function getUnpaidInvoicesForPeriod(period?: string) {
   return listInvoices({ period: p, status: "unpaid" });
 }
 
-export async function payInvoice(id: number) {
+function formatTanggal(date: Date) {
+  return date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/**
+ * Tandai tagihan lunas, opsional dengan diskon & catatan.
+ * Juga menyiapkan link WhatsApp (template dari Pengaturan) dan mengirim
+ * notifikasi Telegram jika bot sudah dikonfigurasi.
+ */
+export async function payInvoice(
+  id: number,
+  options?: { discount?: number; notes?: string }
+) {
   await requireAuth();
+  const existing = await prisma.invoice.findUnique({
+    where: { id },
+    include: { customer: { include: { package: true } } },
+  });
+  if (!existing) throw new Error("Tagihan tidak ditemukan.");
+  if (existing.status === "paid") throw new Error("Tagihan sudah lunas.");
+
+  const settings = await getSettings();
+  const gross = Number(existing.amount);
+  const discountInput = Number(options?.discount ?? 0);
+  if (!Number.isFinite(discountInput) || discountInput < 0) {
+    throw new Error("Diskon tidak valid.");
+  }
+  const discount = Math.round(discountInput * 100) / 100;
+  if (discount > gross) {
+    throw new Error("Diskon melebihi total tagihan.");
+  }
+
+  const finalAmount = Math.round((gross - discount) * 100) / 100;
+  const notes = options?.notes?.trim() || null;
+  const paidAt = new Date();
+
   const inv = await prisma.invoice.update({
     where: { id },
-    data: { status: "paid", paidAt: new Date() },
-    include: { customer: true },
+    data: {
+      status: "paid",
+      paidAt,
+      amount: finalAmount,
+      discountAmount: discount,
+      notes,
+    },
+    include: { customer: { include: { package: true } } },
   });
 
-  const phone = inv.customer.whatsapp.replace(/^\+/, "").replace(/\s/g, "");
-  const text = encodeURIComponent(
-    `*Struk Pembayaran PencatatanWiFi*\n\n` +
-      `Pelanggan: ${inv.customer.name}\n` +
-      `Periode: ${inv.billingPeriod}\n` +
-      `Nominal: Rp ${Number(inv.amount).toLocaleString("id-ID")}\n` +
-      `Status: LUNAS\n` +
-      `Tanggal: ${new Date().toLocaleString("id-ID")}\n\n` +
-      `Terima kasih.`
-  );
-  const waUrl = `https://wa.me/${phone}?text=${text}`;
+  const baseAmount =
+    Number(inv.baseAmount) > 0 ? Number(inv.baseAmount) : Number(inv.amount);
+  const taxAmount = Number(inv.taxAmount);
+  // Persentase PPN dihitung dari invoice tersimpan, bukan pengaturan saat ini,
+  // supaya struk tagihan lama tetap akurat walau tarif di Pengaturan diubah.
+  const taxPercent =
+    taxAmount > 0 && baseAmount > 0
+      ? String(Math.round((taxAmount / baseAmount) * 10000) / 100)
+      : settings.taxPercent;
 
-  return { invoice: inv, waUrl };
+  const receipt: ReceiptData = {
+    id: inv.id,
+    customerName: inv.customer.name,
+    customerIp: inv.customer.ipAddress,
+    packageName: inv.customer.package?.packageName ?? null,
+    billingPeriod: inv.billingPeriod,
+    baseAmount,
+    taxAmount,
+    taxPercent,
+    discountAmount: discount,
+    amount: finalAmount,
+    notes,
+    paidAt: paidAt.toISOString(),
+    businessName: settings.businessName,
+    businessAddress: settings.businessAddress,
+    receiptFooter: settings.receiptFooter,
+    receiptWidth: settings.receiptWidth,
+  };
+
+  const vars = {
+    nama: inv.customer.name,
+    periode: inv.billingPeriod,
+    nominal: finalAmount.toLocaleString("id-ID"),
+    tanggal: formatTanggal(paidAt),
+    jatuh_tempo: formatTanggal(paidAt),
+    bisnis: settings.businessName,
+    paket: inv.customer.package?.packageName ?? "-",
+  };
+  const text = renderTemplate(settings.waTemplateReceipt, vars);
+  const waUrl = `https://wa.me/${normalizeWaNumber(
+    inv.customer.whatsapp
+  )}?text=${encodeURIComponent(text)}`;
+  const telegram = await sendTelegramMessage(text);
+
+  return {
+    invoiceId: inv.id,
+    waUrl,
+    receipt,
+    telegramSent: telegram.ok,
+    telegramMessage: telegram.message,
+  };
+}
+
+/** Kirim pengingat tagihan (WA via template + Telegram bila dikonfigurasi). */
+export async function sendInvoiceReminder(id: number) {
+  await requireAuth();
+  const inv = await prisma.invoice.findUnique({
+    where: { id },
+    include: { customer: { include: { package: true } } },
+  });
+  if (!inv) throw new Error("Tagihan tidak ditemukan.");
+
+  const settings = await getSettings();
+  const [year, month] = inv.billingPeriod.split("-").map(Number);
+  const dueDay = Math.min(Math.max(inv.customer.dueDateDay, 1), 28);
+  const dueDate = new Date(year, (month || 1) - 1, dueDay);
+
+  const vars = {
+    nama: inv.customer.name,
+    periode: inv.billingPeriod,
+    nominal: Number(inv.amount).toLocaleString("id-ID"),
+    tanggal: formatTanggal(new Date()),
+    jatuh_tempo: dueDate.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }),
+    bisnis: settings.businessName,
+    paket: inv.customer.package?.packageName ?? "-",
+  };
+  const text = renderTemplate(settings.waTemplateReminder, vars);
+  const waUrl = `https://wa.me/${normalizeWaNumber(
+    inv.customer.whatsapp
+  )}?text=${encodeURIComponent(text)}`;
+  const telegram = await sendTelegramMessage(text);
+
+  return {
+    waUrl,
+    telegramSent: telegram.ok,
+    telegramMessage: telegram.message,
+    message: text,
+  };
 }
 
 export async function generateInvoicesForPeriod(period?: string) {
   await requireAuth();
   const p = period || currentPeriod();
+  const settings = await getSettings();
+  const taxEnabled = settings.taxEnabled === "1";
+  const taxPercent = Number(settings.taxPercent) || 0;
+
   const customers = await prisma.customer.findMany({
     where: { status: "active" },
     include: { package: true },
@@ -370,11 +510,19 @@ export async function generateInvoicesForPeriod(period?: string) {
     });
     if (existing) continue;
 
+    const base = Number(c.package?.price ?? 0);
+    const tax = taxEnabled
+      ? Math.round(base * taxPercent) / 100
+      : 0;
+    const total = base + tax;
+
     const inv = await prisma.invoice.create({
       data: {
         customerId: c.id,
         billingPeriod: p,
-        amount: c.package?.price ?? 0,
+        baseAmount: base,
+        taxAmount: tax,
+        amount: total,
         status: "unpaid",
       },
     });
@@ -420,6 +568,48 @@ export async function listPeriods() {
 
 export async function getAuthUser() {
   return getCurrentUser();
+}
+
+/* ---------- Pengaturan & Telegram ---------- */
+
+export async function getAppSettings(): Promise<AppSettings> {
+  await requireAuth();
+  return getSettings();
+}
+
+export async function updateAppSettings(
+  values: Partial<AppSettings>
+): Promise<{ ok: boolean }> {
+  await requireAuth();
+  const clean: Partial<AppSettings> = {};
+
+  for (const key of SETTING_KEYS) {
+    if (values[key] !== undefined) clean[key] = String(values[key]);
+  }
+
+  if (clean.taxPercent !== undefined) {
+    const percent = Number(clean.taxPercent);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+      throw new Error("Persentase PPN harus antara 0 dan 100.");
+    }
+    clean.taxPercent = String(percent);
+  }
+  if (clean.receiptWidth !== undefined) {
+    clean.receiptWidth = clean.receiptWidth === "80" ? "80" : "58";
+  }
+  if (clean.taxEnabled !== undefined) {
+    clean.taxEnabled = clean.taxEnabled === "1" ? "1" : "0";
+  }
+
+  await saveSettings(clean);
+  return { ok: true };
+}
+
+export async function testTelegram(): Promise<TelegramResult> {
+  await requireAuth();
+  return sendTelegramMessage(
+    "✅ Tes notifikasi Telegram dari PencatatanWiFi — koneksi berhasil."
+  );
 }
 
 /* ---------- Keuangan (pemasukan manual & pengeluaran) ---------- */

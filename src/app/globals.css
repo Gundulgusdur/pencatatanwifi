@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pencatatan WiFi — ISP Billing (PRD v1.5 — gaya Saweria.co, palet fresh teal)
+   Pencatatan WiFi — ISP Billing (PRD v1.6 — gaya Saweria.co, palet fresh teal)
    Colours: bg #f0fdfa | card #ffffff | accent #14b8a6
    Font: Comfortaa (heading) + IBM Plex Mono (body) via next/font (layout.tsx)
    ========================================================================== */
@@ -133,10 +133,11 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .pw-main {
-  flex: 1;
   margin-left: 250px;
   padding: 1.5rem;
-  width: 100%;
+  width: calc(100% - 250px);
+  min-height: 100vh;
+  min-width: 0;
 }
 
 /* ---- Responsive: hide sidebar on mobile, overlay ---- */
@@ -152,6 +153,7 @@ h1, h2, h3, h4, h5, h6,
   }
   .pw-main {
     margin-left: 0;
+    width: 100%;
   }
 }
 
@@ -315,11 +317,65 @@ section { margin-bottom: 2rem; }
 /* Chart container aspect */
 .chart-wrap { position: relative; height: 260px; width: 100%; }
 
+/* ---- Struk thermal 58/80 mm ---- */
+.pw-receipt {
+  font-family: var(--pw-font-body);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #111;
+  background: #fff;
+  padding: 8px 0;
+  margin: 0 auto;
+  max-width: 100%;
+}
+.pw-receipt-title { font-size: 13px; }
+.pw-receipt-address { font-size: 10px; white-space: pre-line; }
+.pw-receipt-row { display: flex; justify-content: space-between; gap: 8px; }
+.pw-receipt-divider { border-top: 1px dashed #777; margin: 6px 0; }
+.pw-receipt-status { letter-spacing: 2px; margin-top: 4px; }
+.pw-receipt-notes { margin-top: 4px; white-space: pre-wrap; }
+.pw-receipt-preview {
+  background: #fff;
+  border: 1px dashed var(--pw-border);
+  border-radius: 0.5rem;
+  padding: 10px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.pw-receipt-print { display: none; }
+.pw-reminder-preview {
+  background: var(--pw-bg);
+  border: 1px solid var(--pw-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 45vh;
+  overflow: auto;
+  margin-bottom: 0.75rem;
+}
+
 /* Print */
 @media print {
+  @page { margin: 3mm; }
   .pw-sidebar, .pw-mobile-toggle, .no-print { display: none !important; }
-  .pw-main { margin-left: 0; padding: 0; }
+  .pw-main { margin-left: 0; width: 100%; padding: 0; }
   body { background: #fff; }
+  /* Saat struk thermal aktif: sembunyikan seluruh UI, tampilkan hanya struk.
+     :has() membuat laporan/Keuangan tetap bisa dicetak normal (tanpa struk). */
+  body:has(.pw-receipt-print) * { visibility: hidden !important; }
+  body:has(.pw-receipt-print) .pw-receipt-print,
+  body:has(.pw-receipt-print) .pw-receipt-print * { visibility: visible !important; }
+  body:has(.pw-receipt-print) .pw-receipt-print {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #fff;
+    z-index: 9999;
+  }
+  .pw-receipt-print .pw-receipt { padding: 0; margin: 0; }
 }
 
 /* Skip link */

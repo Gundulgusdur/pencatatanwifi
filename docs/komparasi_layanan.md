@@ -1,6 +1,6 @@
 # Komparasi Layanan — Aplikasi Pencatatan Bisnis Internet (ISP Billing)
 
-**Dokumen Pendamping:** `prd_v1_5_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
+**Dokumen Pendamping:** `prd_v1_6_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
 **Tanggal Riset:** 31-12-2026 (SEBILLING) · 01-01-2027 (NetAdmin)  
 **Metode:** Survei langsung ke situs/resmi tiap layanan (web fetch), dibandingkan terhadap cakupan PRD.
 
@@ -52,13 +52,13 @@
 
 ## 2. Matriks Komparasi Fitur
 
-| Fitur | **Aplikasi Ini (PRD v1.5)** | Mikhmon | RWNet.id | Bilingku | Splynx | **SEBILLING** | **NetAdmin** |
+| Fitur | **Aplikasi Ini (PRD v1.6)** | Mikhmon | RWNet.id | Bilingku | Splynx | **SEBILLING** | **NetAdmin** |
 |---|---|---|---|---|---|---|---|
 | Target pasar | RT/RW Net & ISP lokal kecil-menengah | Pemilik hotspot/voucher | RT/RW Net & ISP lokal | ISP kecil-menengah | ISP menengah-besar (global) | RT/RW net s/d ISP multi-cabai (500–15.000 pelanggan) | RT/RW Net s/d jaringan multi-lokasi (250–tak terbatas pelanggan) |
 | Billing langganan bulanan | ✅ inti produk | ❌ voucher-sentris | ✅ | ✅ | ✅ | ✅ otomatis dari sinkronisasi router | ✅ otomatis + isolir/buka otomatis |
 | Kecepatan input (5 kolom, 1-click bayar) | ✅ **USP utama** | ➖ (cetak voucher) | ➖ | ➖ | ➖ | ➖ (setup wajib router) | ➖ (setup & impor dari router) |
 | Dashboard KPI + grafik pendapatan | ✅ | ➖ (monitor user/traffic) | ✅ + kolektibilitas | ✅ | ✅ | ✅ real-time + kestabilan router | ✅ real-time + kesehatan router (CPU/RAM) |
-| Struk WhatsApp | 🔧 semi-otomatis (`wa.me`, nol biaya) | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) | ➖ (push in-app + **struk thermal**) | ✅ WA gateway nomor sendiri + Telegram + chat inbox (Pro+) |
+| Struk WhatsApp | ✅ template WA (`wa.me`, nol biaya) + struk thermal 58/80 mm + Telegram | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) | ➖ (push in-app + **struk thermal**) | ✅ WA gateway nomor sendiri + Telegram + chat inbox (Pro+) |
 | Pembayaran online (QRIS/VA) | ⏳ v2.0 | ❌ | ✅ otomatis | ✅ | ✅ payment gateway | ✅ Tripay QRIS/VA auto-verif | ✅ Tripay/Xendit/Duitku/QRIS statis |
 | Isolir/restore router otomatis | ⏳ v1.1 | ➖ (expired voucher) | ✅ API Mikrotik | ✅ | ✅ | ✅ API + diff DB vs router + flapping→Telegram | ✅ API MikroTik + FreeRADIUS |
 | Monitoring jaringan | ➖ CPU/RAM/uptime saja (v1.0) | ✅ traffic user | ✅ ODP + resource CCR | ✅ OLT/ONU/redaman | ✅ network management | ✅ flapping/segmen down + GenieACS (TR-069) | ✅ OLT/ONU/redaman, topologi 2D/3D, GenieACS, FUP kuota |
@@ -78,7 +78,7 @@
 ### 3.1 Kekuatan PRD vs pasar
 1. **Celah pasar yang nyata:** kompetitor Indonesia ada yang voucher-sentris (Mikhmon), ada yang feature-rich tapi berat (RWNet, Bilingku, Splynx). Billing **langganan + secepat mungkin + self-hosted tanpa biaya SaaS** belum ada yang menempati.
 2. **`wa.me` semi-otomatis = zero cost**, sejalan filosofi *simpel inputan*.
-3. **Ringan & privat:** 5 tabel, jalan di home server/hosting murah — data bisnis tidak bergantung pihak ketiga.
+3. **Ringan & privat:** 6 tabel, jalan di home server/hosting murah — data bisnis tidak bergantung pihak ketiga.
 
 ### 3.2 Gap & tekanan kompetitif
 1. **Automasi sudah menjadi standar pasar:** auto-isolir, reminder WA, QRIS ditawarkan RWNet.id *gratis sampai 50 pelanggan*. Roadmap v1.1/v2.0 harus dieksekusi cepat agar tidak tertinggal.
