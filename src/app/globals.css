@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Pencatatan WiFi — ISP Billing (PRD v1.2 design system — gaya Saweria.co)
-   Colours: bg #fffaf0 | card #ffffff | accent #faae2b
+   Pencatatan WiFi — ISP Billing (PRD v1.3 — gaya Saweria.co, palet fresh teal)
+   Colours: bg #f0fdfa | card #ffffff | accent #14b8a6
    Font: Comfortaa (heading) + IBM Plex Mono (body) via next/font (layout.tsx)
    ========================================================================== */
 /* @import rules must come before any style rules */
@@ -8,34 +8,36 @@
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
 :root {
-  /* Palet mengikuti Saweria.co (saweria-yellow & friends) */
-  --pw-bg: #fffaf0; /* krem hangat */
+  /* Palet FRESH TEAL — style & font tetap Saweria.co, warna lebih cerah */
+  --pw-bg: #f0fdfa; /* teal-50: latar mint cerah */
   --pw-card: #ffffff;
-  --pw-primary: #faae2b; /* saweria-yellow-normal */
-  --pw-primary-hover: #b68228; /* saweria-yellow-dark */
-  --pw-primary-soft: #fac76c; /* saweria-yellow-light */
-  --pw-accent-blue: #108ee9; /* saweria-blue-normal */
-  --pw-success: #198754;
-  --pw-warning: #ffc107;
-  --pw-danger: #e53e3e;
-  --pw-teal: #8bd3dd; /* saweria-green-normal */
-  --pw-text: #1a202c; /* chakra gray-800 */
-  --pw-muted: #718096; /* chakra gray-600 */
-  --pw-border: #e2e8f0; /* chakra gray-300 */
-  --pw-shadow: 0 10px 30px rgba(182, 130, 40, 0.1);
+  --pw-primary: #14b8a6; /* teal-500 */
+  --pw-primary-hover: #0d9488; /* teal-600 */
+  --pw-primary-soft: #5eead4; /* teal-300 */
+  --pw-accent-blue: #0ea5e9; /* sky-500 */
+  --pw-success: #10b981; /* emerald-500 */
+  --pw-warning: #fbbf24; /* amber-400 */
+  --pw-danger: #f43f5e; /* rose-500 */
+  --pw-teal: #34d399; /* emerald-400 (KPI Pendapatan) */
+  --pw-text: #17332d; /* arang kehijauan */
+  --pw-muted: #5f7a72;
+  --pw-border: #d3e5df;
+  --pw-shadow: 0 10px 30px rgba(13, 148, 136, 0.12);
   --pw-radius: 1rem; /* sudut membulat besar, khas Saweria */
   --pw-font-heading: var(--font-comfortaa), "Comfortaa", sans-serif;
   --pw-font-body: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 
-  /* Override variabel Bootstrap 5.3 agar komponen bawaan ikut gaya baru */
+  /* Override variabel Bootstrap 5.3 agar komponen bawaan ikut palet baru */
   --bs-font-sans-serif: var(--pw-font-body);
   --bs-body-font-family: var(--pw-font-body);
   --bs-body-color: var(--pw-text);
-  --bs-primary: var(--pw-primary);
+  --bs-primary: var(--pw-primary-hover); /* teal-600: terbaca untuk teks/ikon */
+  --bs-success: var(--pw-success);
+  --bs-warning: var(--pw-warning);
   --bs-danger: var(--pw-danger);
   --bs-link-color: var(--pw-accent-blue);
   --bs-link-hover-color: var(--pw-accent-blue);
-  --bs-focus-ring-color: rgba(250, 174, 43, 0.35);
+  --bs-focus-ring-color: rgba(20, 184, 166, 0.35);
 }
 
 html {
@@ -112,7 +114,7 @@ h1, h2, h3, h4, h5, h6,
 
 .pw-nav-item:hover,
 .pw-nav-item.active {
-  background: rgba(250, 174, 43, 0.16);
+  background: rgba(20, 184, 166, 0.14);
   color: var(--pw-primary-hover);
   border-left-color: var(--pw-primary);
 }
@@ -277,7 +279,7 @@ h1, h2, h3, h4, h5, h6,
   font-size: 0.9rem;
 }
 .table thead th {
-  background: #f8f9fa;
+  background: #e9f8f3;
   color: var(--pw-muted);
   font-weight: 600;
   border-bottom: 2px solid var(--pw-border);
@@ -359,7 +361,7 @@ section { margin-bottom: 2rem; }
   justify-content: space-between;
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--pw-border);
-  background: #f8f9fa;
+  background: #eef9f5;
   border-top-left-radius: var(--pw-radius);
   border-top-right-radius: var(--pw-radius);
 }
