@@ -144,6 +144,8 @@ h1, h2, h3, h4, h5, h6,
   .pw-sidebar {
     transform: translateX(-100%);
     transition: transform 0.25s ease;
+    /* Di atas .fade-overlay (1050) agar panel sidebar tidak ikut gelap & blur */
+    z-index: 1200;
   }
   .pw-sidebar.open {
     transform: translateX(0);
@@ -158,7 +160,8 @@ h1, h2, h3, h4, h5, h6,
   position: fixed;
   top: 1rem;
   left: 1rem;
-  z-index: 1100;
+  /* Selalu di atas sidebar terbuka (1200) agar bisa dipakai menutup menu */
+  z-index: 1300;
   background: var(--pw-card);
   border: 1px solid var(--pw-border);
   color: var(--pw-text);
