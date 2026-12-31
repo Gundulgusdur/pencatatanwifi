@@ -112,7 +112,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </button>
             </>
           )}
-          <div className="fw-bold text-xs mt-2">v1.3 MVP</div>
+          <div className="fw-bold text-xs mt-2">v1.4 MVP</div>
           <div className="text-muted text-xs">ISP Billing Simple</div>
         </div>
       </aside>

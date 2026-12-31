@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) - Versi 1.3
+# Product Requirements Document (PRD) - Versi 1.4
 **Nama Proyek:** Aplikasi Pencatatan Bisnis Internet (ISP Billing Simple)  
-**Versi Dokumen:** 1.3 (MVP Specification + Palet Fresh Teal)  
+**Versi Dokumen:** 1.4 (MVP Specification + Roadmap Adopsi SEBILLING)  
 **Fokus Utama:** Simpel Inputan & Visibilitas Laporan Bisnis Menyeluruh  
 
 ---
@@ -148,10 +148,34 @@ Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 * **Versi 1.1 (roadmap):** isolir/restore pelanggan otomatis di router dan metrik jaringan *real-time* (Tx/Rx, CPU, RAM, Uptime) melalui integrasi API RouterOS Mikrotik; ditambah bot WhatsApp otomatis (reminder jatuh tempo H-3 dan kuitansi terkirim tanpa klik) — menyusul standar pasar layanan sejenis (cf. RWNet.id, Bilingku).
 * **Versi 2.0:** pembayaran *online* otomatis (*Payment Gateway* seperti QRIS dinamis/Virtual Account).
 * **Di luar roadmap saat ini:** modul voucher hotspot (gaya Mikhmon), monitoring OLT/ODP/ONU, serta multi-outlet dan peran teknisi/marketing.
+* Kandidat fitur adopsi pasca-v2.0 (riset SEBILLING): lihat **§7 Roadmap Adopsi**.
 
 ---
 
-## 7. Riwayat Perubahan
+## 7. Roadmap Adopsi (riset SEBILLING — 31-12-2026)
+
+Kandidat fitur menyusul layanan sejenis paling lengkap di kelasnya (profil lengkap: `docs/komparasi_layanan.md` §1.6), disusun berdasarkan rasio nilai/effort terhadap positioning *simpel & self-hosted*:
+
+### 7.1 Kandidat v1.4 (effort kecil)
+1. **Notifikasi Telegram** — pengingat jatuh tempo, laporan harian, dan (v1.1+) alert flapping router. Bot Telegram gratis & stabil, tanpa risiko "nomor terblokir" seperti WhatsApp gateway, tanpa biaya API WA.
+2. **Cetak struk thermal** — layout struk 58/80 mm memakai infrastruktur `@media print` yang sudah ada (§3.4).
+3. **Diskon & catatan transaksi** — field opsional saat [Bayar Lunas] (mis. diskon loyalitas/pemutihan denda); tercetak di struk & tercatat di riwayat.
+4. **PPN opsional** — toggle persentase pajak pada invoice untuk ISP yang sudah PKP.
+
+### 7.2 Kandidat v2.x (jangka panjang)
+* **Multi-loket & komisi kolektor** — penagihan banyak tangan, komisi fixed/persen, rekap setoran.
+* **Aplikasi pelanggan in-app** — push notification tagihan (pola anti-banned SEBILLING), melengkapi `wa.me`.
+* **Tiket keluhan & SPK teknisi**, **inventaris perangkat/ODP**, **absensi lapangan** (koordinat + foto).
+* **GenieACS/TR-069** — remote ONT/modem pelanggan.
+* **Multi-router & multi-cabang.**
+
+### 7.3 Yang sengaja TIDAK ditiru
+* **Sinkronisasi wajib dari router** (profil PPP/secrets) — aplikasi kita tetap jalan tanpa router via input manual, sesuai positioning *simpel inputan*.
+* **Model harga SaaS** — kita tetap self-hosted gratis; SEBILLING mulai Rp 150rb/bln.
+
+---
+
+## 8. Riwayat Perubahan
 
 | Versi | Tanggal | Perubahan |
 | :--- | :--- | :--- |
@@ -159,3 +183,4 @@ Agar pengembangan versi 1.0 dapat selesai dengan cepat dan stabil:
 | 1.1 | 31-12-2026 | Sinkronisasi PRD dengan implementasi: klarifikasi grafik & status resource dashboard (metrik router Tx/Rx dan CPU/RAM → v1.1); tambah kolom Nominal pada log aktivitas; tambah Modul Keuangan (§3.5) & Autentikasi/Hak Akses (§3.6); skema database 3 → **5 tabel** (`transactions`, `users`) + constraint unik invoice; perbarui stack teknis (§5) dan Out of Scope (§6). |
 | 1.2 | 31-12-2026 | Restyle UI mengikuti **Saweria.co**: font Comfortaa (heading) + IBM Plex Mono (body) via next/font; palet amber `#faae2b` di atas krem `#fffaf0`; radius besar & tombol pill; teks gelap di atas amber; warna KPI/tosca & grafik disesuaikan; footer aplikasi → v1.2. |
 | 1.3 | 31-12-2026 | Pergantian palet: amber/krem → **fresh teal** (`#14b8a6` di atas `#f0fdfa`) dengan aksen lebih cerah (sky `#0ea5e9`, emerald `#10b981`/`#34d399`, amber `#fbbf24`, rose `#f43f5e`); bentuk (pill & radius) dan font (Comfortaa + IBM Plex Mono) **tetap**; `.env.example` mulai di-track; build otomatis `prisma migrate deploy`. |
+| 1.4 | 31-12-2026 | Riset **SEBILLING** (sebilling.com): tambah §7 *Roadmap Adopsi* — kandidat v1.4 (notifikasi Telegram, struk thermal, diskon/catatan, PPN) & v2.x (loket/komisi, aplikasi pelanggan, tiket/SPK, inventaris/ODP, GenieACS, multi-router) + daftar yang sengaja tidak ditiru; §6 cross-reference ke §7; rename file v1.3 → v1.4; `docs/komparasi_layanan.md` diperbarui (profil §1.6, kolom matriks SEBILLING, analisis §3.4). |

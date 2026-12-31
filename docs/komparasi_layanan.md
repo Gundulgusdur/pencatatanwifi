@@ -1,8 +1,8 @@
 # Komparasi Layanan — Aplikasi Pencatatan Bisnis Internet (ISP Billing)
 
-**Dokumen Pendamping:** `prd_v1_1_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
-**Tanggal Riset:** 31-12-2026  
-**Metode:** Survei langsung ke situs/resmi tiap layanan (web fetch), dibandingkan terhadap cakupan PRD v1.1.
+**Dokumen Pendamping:** `prd_v1_4_aplikasi_pencatatan_bisnis_internet_billing_isp.md`  
+**Tanggal Riset:** 31-12-2026 (termasuk riset lanjutan SEBILLING di hari yang sama)  
+**Metode:** Survei langsung ke situs/resmi tiap layanan (web fetch), dibandingkan terhadap cakupan PRD.
 
 ---
 
@@ -34,25 +34,33 @@
 - **EasyRadius:** cloud RADIUS dengan dukungan RadSec.
 - **djing & Ubilling:** sistem billing ISP open source (Python/PHP) — basis komunitas, butuh rawat sendiri.
 
+### 1.6 SEBILLING (sebilling.com) — *kompetitor lokal terdekat di kelas ISP billing*
+- **Model:** Cloud SaaS tanpa instalasi/server; hubungkan MikroTik via API atau VPN tunnel gratis. Onboarding 3 langkah: aktifkan API router → sync profil PPP jadi paket layanan → tarik PPPoE secrets jadi pelanggan siap tagih.
+- **Harga:** trial 14 hari (maks 50 pelanggan, tanpa kartu kredit). Berbayar: STARTER Rp 150rb/bln (kapasitas 500 pelanggan, tanpa GenieACS), ESSENTIAL Rp 200rb (200 pelanggan + GenieACS), STANDART Rp 300rb (1.000), PRO Rp 600rb (2.500), ADVANCED Rp 900rb (4.000), BUSINESS Rp 1,5jt (7.000), ENTERPRISE Rp 3jt (15.000), CUSTOM tanpa batas.
+- **Skala:** klaim 46.657 pelanggan aktif di 137 ISP; dipakai RT/RW net pemula sampai ISP multi-cabai.
+- **Fitur kunci:** tagihan otomatis + diskon/PPN + **cetak struk thermal**; pembayaran **Tripay (QRIS/VA, verifikasi otomatis)**; **isolir/buka blokir via API MikroTik** + diff DB vs router + ekspor secret PPPoE + **notifikasi flapping via Telegram**; **GenieACS/TR-069** (remote ONT/modem); **multi-loket + komisi kolektor** + aplikasi mobile kasir/kolektor; tiket keluhan & SPK teknisi; inventaris & ODP; absensi lapangan (koordinat + foto); **push notification in-app ke aplikasi pelanggan** (sengaja bukan WhatsApp — hindari risiko nomor terblokir).
+- **Posisi:** paling lengkap di kelasnya untuk ISP yang ingin "auto-pilot"; mulai Rp 150rb/bln dan mewajibkan router tersinkron.
+
 ---
 
 ## 2. Matriks Komparasi Fitur
 
-| Fitur | **Aplikasi Ini (PRD v1.1)** | Mikhmon | RWNet.id | Bilingku | Splynx |
-|---|---|---|---|---|---|
-| Target pasar | RT/RW Net & ISP lokal kecil-menengah | Pemilik hotspot/voucher | RT/RW Net & ISP lokal | ISP kecil-menengah | ISP menengah-besar (global) |
-| Billing langganan bulanan | ✅ inti produk | ❌ voucher-sentris | ✅ | ✅ | ✅ |
-| Kecepatan input (5 kolom, 1-click bayar) | ✅ **USP utama** | ➖ (cetak voucher) | ➖ | ➖ | ➖ |
-| Dashboard KPI + grafik pendapatan | ✅ | ➖ (monitor user/traffic) | ✅ + kolektibilitas | ✅ | ✅ |
-| Struk WhatsApp | 🔧 semi-otomatis (`wa.me`, nol biaya) | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) |
-| Pembayaran online (QRIS/VA) | ⏳ v2.0 | ❌ | ✅ otomatis | ✅ | ✅ payment gateway |
-| Isolir/restore router otomatis | ⏳ v1.1 | ➖ (expired voucher) | ✅ API Mikrotik | ✅ | ✅ |
-| Monitoring jaringan | ➖ CPU/RAM/uptime saja (v1.0) | ✅ traffic user | ✅ ODP + resource CCR | ✅ OLT/ONU/redaman | ✅ network management |
-| Modul voucher/hotspot | ❌ (di luar roadmap) | ✅ inti | ➖ | ✅ | ✅ |
-| Multi-role (teknisi/marketing) | ❌ admin/kasir | ❌ | ➖ | ✅ | ✅ |
-| Ekspor CSV/PDF | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Biaya | **Gratis, self-hosted** | Gratis / ± Rp 10–35rb/bln | Gratis ≤ 50 pelanggan | Free tier | Per pelanggan |
-| Bahasa | Indonesia | ID + EN | Indonesia | Indonesia | EN/ES |
+| Fitur | **Aplikasi Ini (PRD v1.4)** | Mikhmon | RWNet.id | Bilingku | Splynx | **SEBILLING** |
+|---|---|---|---|---|---|---|
+| Target pasar | RT/RW Net & ISP lokal kecil-menengah | Pemilik hotspot/voucher | RT/RW Net & ISP lokal | ISP kecil-menengah | ISP menengah-besar (global) | RT/RW net s/d ISP multi-cabai (500–15.000 pelanggan) |
+| Billing langganan bulanan | ✅ inti produk | ❌ voucher-sentris | ✅ | ✅ | ✅ | ✅ otomatis dari sinkronisasi router |
+| Kecepatan input (5 kolom, 1-click bayar) | ✅ **USP utama** | ➖ (cetak voucher) | ➖ | ➖ | ➖ | ➖ (setup wajib router) |
+| Dashboard KPI + grafik pendapatan | ✅ | ➖ (monitor user/traffic) | ✅ + kolektibilitas | ✅ | ✅ | ✅ real-time + kestabilan router |
+| Struk WhatsApp | 🔧 semi-otomatis (`wa.me`, nol biaya) | ❌ | ✅ bot otomatis + reminder H-3 | ✅ | ✅ (WhatsApp for ISPs) | ➖ (push in-app + **struk thermal**) |
+| Pembayaran online (QRIS/VA) | ⏳ v2.0 | ❌ | ✅ otomatis | ✅ | ✅ payment gateway | ✅ Tripay QRIS/VA auto-verif |
+| Isolir/restore router otomatis | ⏳ v1.1 | ➖ (expired voucher) | ✅ API Mikrotik | ✅ | ✅ | ✅ API + diff DB vs router + flapping→Telegram |
+| Monitoring jaringan | ➖ CPU/RAM/uptime saja (v1.0) | ✅ traffic user | ✅ ODP + resource CCR | ✅ OLT/ONU/redaman | ✅ network management | ✅ flapping/segmen down + GenieACS (TR-069) |
+| Loket/kolektor, tiket & SPK | ❌ | ❌ | ➖ | ➖ | ➖ (ticketing/field service) | ✅ multi-loket + komisi + SPK + absensi |
+| Modul voucher/hotspot | ❌ (di luar roadmap) | ✅ inti | ➖ | ✅ | ✅ | ❌ |
+| Multi-role (teknisi/marketing) | ❌ admin/kasir | ❌ | ➖ | ✅ | ✅ | ✅ kasir/kolektor/teknisi (app terpisah) |
+| Ekspor CSV/PDF | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ (laporan & struk thermal) |
+| Biaya | **Gratis, self-hosted** | Gratis / ± Rp 10–35rb/bln | Gratis ≤ 50 pelanggan | Free tier | Per pelanggan | Mulai Rp 150rb/bln (trial 14 hari) |
+| Bahasa | Indonesia | ID + EN | Indonesia | Indonesia | EN/ES | Indonesia |
 
 ---
 
@@ -75,6 +83,12 @@
 | v1.1+ | Bot WA reminder H-3 & kuitansi otomatis | Upgrade `wa.me` → gateway WA berbayar ringan |
 | v2.0 | QRIS/VA otomatis | Payment gateway |
 
+### 3.4 Riset SEBILLING (31-12-2026) — validasi roadmap & sumber ide adopsi
+1. **Roadmap kita tertebak:** dua fitur yang ditunda (isolir Mikrotik → v1.1, QRIS/VA → v2.0) justru inti SEBILLING — bukti kuat prioritasnya benar (PRD §6).
+2. **Anti-WA sebagai strategi:** SEBILLING memakai push in-app (aplikasi pelanggan) + Telegram dan sengaja menghindari WhatsApp (risiko nomor terblokir) — alternatif murah untuk `wa.me`: **notifikasi Telegram** (kandidat v1.4).
+3. **Diferensiasi tetap kuat:** SEBILLING mulai Rp 150rb/bln & wajib sinkron router; kita **gratis, self-hosted, dan jalan tanpa router** (input manual) untuk RT/RW net mikro.
+4. **Ide adopsi lain** (PRD §7): struk thermal, diskon/catatan, PPN (effort kecil); loket/komisi, aplikasi pelanggan, tiket/SPK, GenieACS (jangka panjang).
+
 ---
 
 ## 4. Sumber
@@ -86,6 +100,7 @@
 | RWNet.id | https://rwnet.id/ |
 | Bilingku ISP | https://bilingku.id/billing-isp |
 | Splynx | https://splynx.com/features/ |
+| SEBILLING | https://sebilling.com/ |
 | daloRADIUS | https://www.daloradius.com/ |
 | EasyRadius | https://just-software.com/products/easyradius |
 | djing / Ubilling (open source) | https://github.com/wispbilling · https://github.com/nightflyza/Ubilling |
